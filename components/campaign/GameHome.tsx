@@ -116,7 +116,7 @@ export function GameHome({ d }: { d: Dashboard }) {
           ) : d.runs.available > 0 ? (
             <>
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
-                {LEVELS.length} màn · {POINTS.totalChallenges} thử thách đang chờ bạn
+                NHIỀU PHẦN QUÀ ĐANG CHỜ BẠN
               </h1>
               <p className="mt-0.5 text-sm text-mist">Lượt chơi chỉ được tính khi bạn bấm “Bắt đầu lượt chơi”.</p>
             </>
