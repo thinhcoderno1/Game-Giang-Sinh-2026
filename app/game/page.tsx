@@ -1,0 +1,20 @@
+import type { Metadata } from 'next';
+import { AppShell } from '@/components/campaign/AppShell';
+import { GameHome } from '@/components/campaign/GameHome';
+import { getDashboard } from '@/lib/services/dashboard';
+import { getNow } from '@/lib/server/clock';
+import { pagePlayer } from '@/lib/server/page-auth';
+
+export const metadata: Metadata = { title: 'Hành trình của tôi', robots: { index: false, follow: false } };
+export const dynamic = 'force-dynamic';
+
+/** Bản đồ hành trình V2 (8 màn × 3 minigame). Đọc dashboard KHÔNG tiêu lượt chơi. */
+export default async function GamePage() {
+  const user = await pagePlayer('/game');
+  const d = await getDashboard(user, await getNow());
+  return (
+    <AppShell userName={d.user.displayName} active="game" hud={{ score: d.currentRun?.score ?? null, runsAvailable: d.runs.available }}>
+      <GameHome d={d} />
+    </AppShell>
+  );
+}

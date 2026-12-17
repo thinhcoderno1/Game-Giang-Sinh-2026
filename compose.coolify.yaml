@@ -1,0 +1,83 @@
+# Docker Compose cho triển khai trên Coolify (phương án "Docker Compose").
+# Mọi giá trị ${...} nhập trong mục Environment Variables của Coolify — KHÔNG ghi secret vào file này.
+# PostgreSQL KHÔNG mở cổng ra ngoài; dữ liệu nằm trên volume persistent `dato_pg_data`.
+# Domain + HTTPS gán cho service "app" (cổng 3000) trong giao diện Coolify.
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dato}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD bắt buộc}
+      POSTGRES_DB: ${POSTGRES_DB:-dato}
+    volumes:
+      - dato_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: { context: ., target: migrator }
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dato}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-dato}
+      CAMPAIGN_SLUG: ${CAMPAIGN_SLUG:-noel-2026}
+      APP_ENV: production
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_BASE_URL: ${APP_BASE_URL:?APP_BASE_URL bắt buộc (vd https://noel.interdata.vn)}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dato}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-dato}
+      DB_POOL_MAX: ${DB_POOL_MAX:-20}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET bắt buộc}
+      FRAUD_HASH_SECRET: ${FRAUD_HASH_SECRET:?FRAUD_HASH_SECRET bắt buộc}
+      # Tài khoản Game độc lập (email/mật khẩu + Google). KHÔNG kết nối Portal InterData.
+      ALLOW_MOCK_AUTH: "false"
+      DEV_TOOLS_ENABLED: "false"
+      # Google OAuth (để trống cả hai → ẩn nút Google). Secret chỉ đặt trong biến môi trường Coolify, không commit.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      # Email (tùy chọn): none = không gửi mail — quên mật khẩu qua hỗ trợ, xác minh bằng Google.
+      # Khi có SMTP: EMAIL_TRANSPORT=smtp + SMTP_HOST + EMAIL_FROM. Production cần Google HOẶC SMTP.
+      EMAIL_TRANSPORT: ${EMAIL_TRANSPORT:-none}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      # Cloudflare Turnstile — bắt buộc trên production
+      CAPTCHA_PROVIDER: turnstile
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?TURNSTILE_SITE_KEY bắt buộc}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?TURNSTILE_SECRET_KEY bắt buộc}
+      # Chỉ dùng khi người chơi nhận quà cấp vào Portal (đường dẫn đăng ký Portal do InterData cung cấp)
+      PORTAL_REGISTER_URL: ${PORTAL_REGISTER_URL:-}
+      SUPPORT_URL: ${SUPPORT_URL:-https://support.interdata.vn/}
+      BILLING_MODE: manual
+      CAMPAIGN_SLUG: ${CAMPAIGN_SLUG:-noel-2026}
+      CAMPAIGN_TIMEZONE: Asia/Ho_Chi_Minh
+      TRUST_PROXY: "true"
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  dato_pg_data:

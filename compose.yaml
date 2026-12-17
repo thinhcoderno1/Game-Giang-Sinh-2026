@@ -1,0 +1,49 @@
+# Docker Compose cho LOCAL DEVELOPMENT.
+#   docker compose up -d db                      # chỉ PostgreSQL (dùng với `pnpm dev`)
+#   docker compose --profile app up --build      # chạy cả app dạng container (giống production)
+# Cổng DB chỉ mở trên 127.0.0.1 (không public ra mạng).
+name: dato-quest-dev
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dato
+      POSTGRES_PASSWORD: dato_dev_only
+      POSTGRES_DB: dato_dev
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - dato_pg_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dato -d dato_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    profiles: ["app"]
+    build: { context: ., target: migrator }
+    environment:
+      DATABASE_URL: postgresql://dato:dato_dev_only@db:5432/dato_dev
+      CAMPAIGN_SLUG: noel-2026
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    profiles: ["app"]
+    build: { context: ., target: runner }
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql://dato:dato_dev_only@db:5432/dato_dev
+      APP_BASE_URL: http://localhost:3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  dato_pg_dev:

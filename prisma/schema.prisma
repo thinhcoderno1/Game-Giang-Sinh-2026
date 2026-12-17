@@ -1,0 +1,644 @@
+// DATO Christmas Quest 2026 — schema nghiệp vụ V2 (8 màn × 3 minigame, không điểm danh, chống multi-account).
+// Ràng buộc không biểu diễn được trong Prisma (partial unique index, CHECK, trigger append-only)
+// được viết trực tiếp trong SQL migration — KHÔNG xóa khi tạo migration mới.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../lib/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CampaignState {
+  DRAFT
+  APPROVED
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+model Campaign {
+  id               String        @id @default(uuid()) @db.Uuid
+  slug             String        @unique
+  name             String
+  startAt          DateTime      @map("start_at") @db.Timestamptz(3)
+  endAt            DateTime      @map("end_at") @db.Timestamptz(3)
+  redeemUntil      DateTime      @map("redeem_until") @db.Timestamptz(3)
+  timezone         String
+  state            CampaignState @default(DRAFT)
+  configVersion    String        @map("config_version")
+  configApprovedAt DateTime?     @map("config_approved_at") @db.Timestamptz(3)
+  configApprovedBy String?       @map("config_approved_by")
+  pausedAt         DateTime?     @map("paused_at") @db.Timestamptz(3)
+  pausedReason     String?       @map("paused_reason")
+  publicNotice     String?       @map("public_notice")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  participants CampaignUser[]
+  rewardDefs   RewardDefinition[]
+  rewardCodes  RewardCode[]
+
+  @@map("campaigns")
+}
+
+enum AccountStatus {
+  ACTIVE
+  /// Admin khóa tài khoản (không đăng nhập được). Nghi vấn gian lận dùng REVIEW ở campaign_users, KHÔNG khóa tự động.
+  LOCKED
+}
+
+/// Tài khoản Game Noel (độc lập với Portal InterData). Thời gian tạo = first_seen_at.
+model User {
+  id                String        @id @default(uuid()) @db.Uuid
+  /// DI SẢN / CHỈ DEV: định danh tài khoản giả lập (mock). Tài khoản Game thật để trống.
+  portalUserId      String?       @unique @map("portal_user_id")
+  /// Email đăng nhập, đã chuẩn hóa chữ thường (unique)
+  email             String?       @unique
+  /// Argon2id. NULL với tài khoản chỉ đăng nhập bằng Google.
+  passwordHash      String?       @map("password_hash")
+  passwordChangedAt DateTime?     @map("password_changed_at") @db.Timestamptz(3)
+  avatarUrl         String?       @map("avatar_url")
+  accountStatus     AccountStatus @default(ACTIVE) @map("account_status")
+  verifiedAt        DateTime?     @map("verified_at") @db.Timestamptz(3)
+  portalCreatedAt   DateTime?     @map("portal_created_at") @db.Timestamptz(3)
+  /// Email đã xác minh trên Portal (Portal trả về; không lưu địa chỉ email)
+  emailVerifiedAt   DateTime?     @map("email_verified_at") @db.Timestamptz(3)
+  /// Số điện thoại đã xác minh (nếu Portal hỗ trợ; không lưu số điện thoại)
+  phoneVerifiedAt   DateTime?     @map("phone_verified_at") @db.Timestamptz(3)
+  displayName       String?       @map("display_name")
+  firstSeenAt       DateTime      @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastLoginAt       DateTime      @default(now()) @map("last_login_at") @db.Timestamptz(3)
+
+  participations CampaignUser[]
+  sessions       Session[]
+  oauthAccounts  OAuthAccount[]
+  authTokens     AuthToken[]
+
+  @@map("users")
+}
+
+/// Tài khoản OAuth liên kết (hiện chỉ Google). Một Google subject chỉ thuộc về một tài khoản Game.
+model OAuthAccount {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  provider        String
+  providerSubject String   @map("provider_subject")
+  /// Email Google tại thời điểm liên kết (đã chuẩn hóa)
+  email           String?
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt      DateTime @default(now()) @map("last_used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerSubject])
+  @@unique([userId, provider])
+  @@map("oauth_accounts")
+}
+
+enum AuthTokenPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  /// Liên kết Google vào tài khoản đã có (chờ người dùng xác nhận bằng mật khẩu)
+  GOOGLE_LINK
+}
+
+/// Token một lần (xác thực email / đặt lại mật khẩu / liên kết Google). Chỉ lưu sha256 của token.
+model AuthToken {
+  id        String           @id
+  userId    String           @map("user_id") @db.Uuid
+  purpose   AuthTokenPurpose
+  /// Dữ liệu kèm theo (VD: Google subject đang chờ liên kết). Không chứa mật khẩu/secret.
+  data      Json?
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@map("auth_tokens")
+}
+
+enum ParticipantStatus {
+  ACTIVE
+  REVIEW
+  BLOCKED
+}
+
+model CampaignUser {
+  id           String            @id @default(uuid()) @db.Uuid
+  campaignId   String            @map("campaign_id") @db.Uuid
+  userId       String            @map("user_id") @db.Uuid
+  referralCode String            @map("referral_code")
+  status       ParticipantStatus @default(ACTIVE)
+  /// Điểm rủi ro tổng hợp (chỉ để xếp hàng rà soát; KHÔNG ảnh hưởng tỷ lệ trúng thưởng)
+  riskScore    Int               @default(0) @map("risk_score")
+  onboardedAt  DateTime?         @map("onboarded_at") @db.Timestamptz(3)
+  joinedAt     DateTime          @default(now()) @map("joined_at") @db.Timestamptz(3)
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@unique([campaignId, userId])
+  @@unique([campaignId, referralCode])
+  @@map("campaign_users")
+}
+
+enum GrantSource {
+  DEFAULT
+  REFERRAL
+}
+
+model RunGrant {
+  id         String      @id @default(uuid()) @db.Uuid
+  campaignId String      @map("campaign_id") @db.Uuid
+  userId     String      @map("user_id") @db.Uuid
+  source     GrantSource
+  batch      Int
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  run GameRun?
+
+  @@unique([campaignId, userId, source, batch])
+  @@index([campaignId, userId])
+  @@map("run_grants")
+}
+
+enum RunStatus {
+  ACTIVE
+  ALL_LEVELS_COMPLETED
+  FINAL_ELIGIBLE
+  FINAL_CLAIMED
+  EXPIRED
+}
+
+model GameRun {
+  id             String    @id @default(uuid()) @db.Uuid
+  campaignId     String    @map("campaign_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  grantId        String    @unique @map("grant_id") @db.Uuid
+  runNumber      Int       @map("run_number")
+  status         RunStatus @default(ACTIVE)
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
+  finalClaimedAt DateTime? @map("final_claimed_at") @db.Timestamptz(3)
+
+  grant      RunGrant            @relation(fields: [grantId], references: [id])
+  challenges ChallengeProgress[]
+
+  @@unique([campaignId, userId, runNumber])
+  @@index([campaignId, status])
+  @@map("game_runs")
+}
+
+enum ChallengeStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// Tiến độ một minigame (màn level, minigame stage 1..3) trong một lượt chơi
+model ChallengeProgress {
+  id               String          @id @default(uuid()) @db.Uuid
+  runId            String          @map("run_id") @db.Uuid
+  level            Int
+  stage            Int
+  engine           String
+  status           ChallengeStatus @default(IN_PROGRESS)
+  puzzleInstanceId String          @unique @map("puzzle_instance_id") @db.Uuid
+  /// Trạng thái bảng đang chơi (để tiếp tục sau khi tải lại trang)
+  state            Json?
+  stateUpdatedAt   DateTime?       @map("state_updated_at") @db.Timestamptz(3)
+  /// Số lần lưu tiến độ (tín hiệu tương tác — chỉ dùng chống gian lận)
+  saveCount        Int             @default(0) @map("save_count")
+  resetCount       Int             @default(0) @map("reset_count")
+  submitCount      Int             @default(0) @map("submit_count")
+  startedAt        DateTime        @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt      DateTime?       @map("completed_at") @db.Timestamptz(3)
+  /// Thời gian giải đo phía SERVER (startedAt → submit đúng)
+  solveMs          Int?            @map("solve_ms")
+  /// Số thao tác client báo cáo (không tin cho điểm; chỉ là tín hiệu)
+  clientMoves      Int?            @map("client_moves")
+
+  run    GameRun        @relation(fields: [runId], references: [id])
+  puzzle PuzzleInstance @relation(fields: [puzzleInstanceId], references: [id])
+
+  @@unique([runId, level, stage])
+  @@index([level, stage, status])
+  @@map("challenge_progress")
+}
+
+model PuzzleInstance {
+  id                String   @id @default(uuid()) @db.Uuid
+  runId             String   @map("run_id") @db.Uuid
+  level             Int
+  stage             Int
+  engine            String
+  variant           String
+  size              Int
+  /// Dữ liệu công khai gửi client (không chứa lời giải)
+  publicJson        Json     @map("public_json")
+  /// Bí mật: một lời giải hợp lệ — KHÔNG BAO GIỜ trả về client (chỉ công cụ dev)
+  solutionJson      Json     @map("solution_json")
+  rulesVersion      String   @map("rules_version")
+  difficultyVersion String   @map("difficulty_version")
+  /// Bí mật: không bao giờ trả về client
+  seedInternal      String   @map("seed_internal")
+  metricsJson       Json     @map("metrics_json")
+  generatorSource   String   @map("generator_source")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  progress ChallengeProgress?
+
+  @@unique([runId, level, stage])
+  @@map("puzzle_instances")
+}
+
+enum PointSource {
+  CHALLENGE_COMPLETE
+}
+
+model PointEvent {
+  id         String      @id @default(uuid()) @db.Uuid
+  campaignId String      @map("campaign_id") @db.Uuid
+  userId     String      @map("user_id") @db.Uuid
+  runId      String?     @map("run_id") @db.Uuid
+  sourceType PointSource @map("source_type")
+  sourceKey  String      @map("source_key")
+  points     Int
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([campaignId, userId, sourceType, sourceKey])
+  @@index([campaignId, userId])
+  @@index([runId])
+  @@map("point_events")
+}
+
+enum RewardSource {
+  MILESTONE
+  FINAL
+}
+
+model RewardDefinition {
+  id            String       @id @default(uuid()) @db.Uuid
+  campaignId    String       @map("campaign_id") @db.Uuid
+  code          String
+  configVersion String       @map("config_version")
+  sourceType    RewardSource @map("source_type")
+  name          String
+  kind          String
+  tier          String
+  conditions    String
+  weightBp      Int?         @map("weight_bp")
+  quantity      Int?
+  isFree        Boolean      @default(false) @map("is_free")
+  /// SHARED (mã chung, giảm ≤50%) | UNIQUE (mỗi lượt trúng 1 mã riêng, giảm ≥60%) | NONE
+  codeMode      String       @default("NONE") @map("code_mode")
+  sortOrder     Int          @default(0) @map("sort_order")
+
+  campaign  Campaign         @relation(fields: [campaignId], references: [id])
+  inventory RewardInventory?
+  grants    RewardGrant[]
+
+  @@unique([campaignId, code, configVersion])
+  @@map("reward_definitions")
+}
+
+model RewardInventory {
+  id                 String   @id @default(uuid()) @db.Uuid
+  rewardDefinitionId String   @unique @map("reward_definition_id") @db.Uuid
+  initialQuantity    Int      @map("initial_quantity")
+  remainingQuantity  Int      @map("remaining_quantity")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  definition RewardDefinition @relation(fields: [rewardDefinitionId], references: [id])
+
+  @@map("reward_inventory")
+}
+
+enum GrantStatus {
+  AVAILABLE
+  REDEEMING
+  REDEEMED
+  EXPIRED
+  REVIEW
+  CANCELLED
+}
+
+model RewardGrant {
+  id                 String       @id @default(uuid()) @db.Uuid
+  campaignId         String       @map("campaign_id") @db.Uuid
+  userId             String       @map("user_id") @db.Uuid
+  runId              String?      @map("run_id") @db.Uuid
+  sourceType         RewardSource @map("source_type")
+  sourceKey          String       @map("source_key")
+  rewardDefinitionId String       @map("reward_definition_id") @db.Uuid
+  status             GrantStatus  @default(AVAILABLE)
+  grantedAt          DateTime     @default(now()) @map("granted_at") @db.Timestamptz(3)
+  expiresAt          DateTime     @map("expires_at") @db.Timestamptz(3)
+  /// Mã voucher cá nhân — chỉ có khi InterData thực sự cấp (operator nhập). Chỉ hiển thị cho chủ sở hữu.
+  voucherCode        String?      @map("voucher_code")
+  /// Dữ liệu kiểm toán random (quyền đọc hạn chế)
+  drawAudit          Json?        @map("draw_audit")
+
+  definition RewardDefinition @relation(fields: [rewardDefinitionId], references: [id])
+  redemption Redemption?
+  issuedCode RewardCode?
+
+  @@unique([campaignId, userId, sourceType, sourceKey])
+  @@index([campaignId, sourceType, rewardDefinitionId])
+  @@index([userId, status])
+  @@map("reward_grants")
+}
+
+/// Kho mã voucher do Admin nạp. Mã chung (SHARED): 1 dòng/quà, mọi người cùng thấy.
+/// Mã riêng (UNIQUE): nhiều dòng; mỗi dòng gán cho đúng 1 quà đã trúng (assigned_grant_id unique) — không chia sẻ/dùng lại.
+/// Mã chỉ hiển thị cho chủ quà đã xác minh tài khoản; không ghi giá trị mã vào audit/log.
+model RewardCode {
+  id              String    @id @default(uuid()) @db.Uuid
+  campaignId      String    @map("campaign_id") @db.Uuid
+  /// Mã định danh quà (RewardDefinition.code), ổn định qua các phiên bản cấu hình
+  rewardCode      String    @map("reward_code")
+  mode            String
+  code            String
+  assignedGrantId String?   @unique @map("assigned_grant_id") @db.Uuid
+  assignedAt      DateTime? @map("assigned_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy       String    @map("created_by")
+
+  campaign Campaign     @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  grant    RewardGrant? @relation(fields: [assignedGrantId], references: [id], onDelete: Restrict)
+
+  @@unique([campaignId, rewardCode, code])
+  @@index([campaignId, rewardCode, mode, assignedGrantId])
+  @@map("reward_codes")
+}
+
+model FreeRewardClaim {
+  id            String   @id @default(uuid()) @db.Uuid
+  campaignId    String   @map("campaign_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  rewardGrantId String   @unique @map("reward_grant_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([campaignId, userId])
+  @@map("free_reward_claims")
+}
+
+enum ReferralStatus {
+  PENDING
+  VERIFIED
+  QUALIFIED
+  REJECTED
+  REVIEW
+}
+
+model Referral {
+  id           String         @id @default(uuid()) @db.Uuid
+  campaignId   String         @map("campaign_id") @db.Uuid
+  inviterId    String         @map("inviter_id") @db.Uuid
+  inviteeId    String         @map("invitee_id") @db.Uuid
+  status       ReferralStatus @default(PENDING)
+  attributedAt DateTime       @map("attributed_at") @db.Timestamptz(3)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  verifiedAt   DateTime?      @map("verified_at") @db.Timestamptz(3)
+  qualifiedAt  DateTime?      @map("qualified_at") @db.Timestamptz(3)
+  reviewReason String?        @map("review_reason")
+  /// Tín hiệu rủi ro (đã băm) — không công khai
+  signals      Json?
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([campaignId, inviteeId])
+  @@index([campaignId, inviterId, status])
+  @@index([campaignId, status])
+  @@map("referrals")
+}
+
+enum RedemptionState {
+  PENDING
+  /// Nhân sự InterData đã đối soát tài khoản Portal (chưa cấp thưởng)
+  VERIFIED
+  PROCESSING
+  REDEEMED
+  REJECTED
+}
+
+model Redemption {
+  id            String          @id @default(uuid()) @db.Uuid
+  campaignId    String          @map("campaign_id") @db.Uuid
+  rewardGrantId String          @unique @map("reward_grant_id") @db.Uuid
+  userId        String          @map("user_id") @db.Uuid
+  state         RedemptionState @default(PENDING)
+  /// Mã đơn hàng Portal người chơi muốn áp dụng (nếu có). Một đơn chỉ dùng một quyền lợi.
+  orderRef      String?         @map("order_ref")
+  /// Email tài khoản Portal người chơi khai báo để nhận quà cấp vào Portal. CHƯA xác minh cho tới khi admin đối soát.
+  portalEmail   String?         @map("portal_email")
+  verifiedAt    DateTime?       @map("verified_at") @db.Timestamptz(3)
+  verifiedBy    String?         @map("verified_by")
+  userNote      String?         @map("user_note")
+  operatorNote  String?         @map("operator_note")
+  externalRef   String?         @map("external_ref")
+  attempts      Int             @default(1)
+  resolvedBy    String?         @map("resolved_by")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  grant RewardGrant @relation(fields: [rewardGrantId], references: [id])
+
+  @@unique([campaignId, orderRef])
+  @@index([campaignId, state])
+  @@map("redemptions")
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        String
+  aggregateId String    @map("aggregate_id")
+  dedupeKey   String    @unique @map("dedupe_key")
+  payload     Json
+  status      String    @default("PENDING")
+  attempts    Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("outbox_events")
+}
+
+/// Sự kiện tracking marketing ghi phía server (§10.3). Không chứa email/phone/secret.
+model AnalyticsEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @unique @map("event_id")
+  name      String
+  userId    String?  @map("user_id") @db.Uuid
+  props     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([name, createdAt])
+  @@map("analytics_events")
+}
+
+enum FraudState {
+  OPEN
+  CLEARED
+  CONFIRMED
+}
+
+model FraudReview {
+  id             String     @id @default(uuid()) @db.Uuid
+  campaignId     String     @map("campaign_id") @db.Uuid
+  userId         String     @map("user_id") @db.Uuid
+  reasonCode     String     @map("reason_code")
+  details        Json?
+  state          FraudState @default(OPEN)
+  reviewerId     String?    @map("reviewer_id")
+  resolutionNote String?    @map("resolution_note")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt     DateTime?  @map("resolved_at") @db.Timestamptz(3)
+
+  @@index([campaignId, state])
+  @@index([userId])
+  @@map("fraud_reviews")
+}
+
+/// Tín hiệu rủi ro (append-only). Dùng để xếp hàng rà soát thủ công — không tự loại người chơi, không đổi tỷ lệ quà.
+model RiskSignal {
+  id         String   @id @default(uuid()) @db.Uuid
+  campaignId String   @map("campaign_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  kind       String
+  weight     Int
+  details    Json?
+  /// Chống ghi trùng cùng một tín hiệu
+  dedupeKey  String   @unique @map("dedupe_key")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([campaignId, userId])
+  @@index([kind, createdAt])
+  @@map("risk_signals")
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorType  String   @map("actor_type")
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model Session {
+  /// sha256 của token cookie — không lưu token thô
+  id         String    @id
+  userId     String    @map("user_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  ipHash     String?   @map("ip_hash")
+  uaHash     String?   @map("ua_hash")
+  /// Băm định danh thiết bị (cookie ngẫu nhiên có ký) — phát hiện nhiều tài khoản trên một thiết bị
+  deviceHash String?   @map("device_hash")
+  /// Thời điểm vượt CAPTCHA gần nhất của phiên (khi hệ thống yêu cầu)
+  captchaAt  DateTime? @map("captcha_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([ipHash])
+  @@index([deviceHash])
+  @@map("sessions")
+}
+
+/// Trạng thái OAuth/OIDC một lần (chống replay). Mỗi state chỉ dùng được một lần.
+model AuthState {
+  state        String   @id
+  /// google | dev
+  provider     String   @default("dev")
+  /// Nếu đang đăng nhập: liên kết Google vào chính tài khoản này
+  linkUserId   String?  @map("link_user_id") @db.Uuid
+  codeVerifier String   @map("code_verifier")
+  nonce        String
+  returnTo     String?  @map("return_to")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("auth_states")
+}
+
+enum AdminRole {
+  OWNER
+  OPERATOR
+  ANALYST
+}
+
+model AdminUser {
+  id             String    @id @default(uuid()) @db.Uuid
+  username       String    @unique
+  passwordHash   String    @map("password_hash")
+  role           AdminRole
+  totpSecret     String?   @map("totp_secret")
+  active         Boolean   @default(true)
+  failedAttempts Int       @default(0) @map("failed_attempts")
+  lockedUntil    DateTime? @map("locked_until") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastLoginAt    DateTime? @map("last_login_at") @db.Timestamptz(3)
+
+  sessions AdminSession[]
+
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id        String   @id
+  adminId   String   @map("admin_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@map("admin_sessions")
+}
+
+/// CHỈ development: tài khoản Portal giả lập cho mock auth. Production không dùng (startup chặn mock).
+model MockPortalAccount {
+  portalUserId  String   @id @map("portal_user_id")
+  displayName   String   @map("display_name")
+  verified      Boolean
+  emailVerified Boolean  @default(true) @map("email_verified")
+  phoneVerified Boolean  @default(false) @map("phone_verified")
+  createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+
+  @@map("dev_mock_portal_accounts")
+}
+
+/// CHỈ development: đồng hồ giả lập. getNow() bỏ qua bảng này trên production.
+model DevClock {
+  id       Int       @id @default(1)
+  fixedNow DateTime? @map("fixed_now") @db.Timestamptz(3)
+  offsetMs BigInt    @default(0) @map("offset_ms")
+
+  @@map("dev_clock")
+}
+
+/// CHỈ development/test: hộp thư giả lập (EMAIL_TRANSPORT=dev). Production không bao giờ ghi bảng này.
+model DevMail {
+  id        String   @id @default(uuid()) @db.Uuid
+  to        String
+  subject   String
+  text      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([to, createdAt])
+  @@map("dev_mail_outbox")
+}

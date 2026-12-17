@@ -1,0 +1,582 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — theo trang Canh Me của InterData (https://interdata.vn/canhme/, đo bằng computed style ngày 16/12/2026)
+ * và :root toàn site interdata.vn. Chi tiết nguồn từng giá trị + giá trị nào "suy diễn": BRAND_TOKENS.md.
+ * Tên lớp cũ (night/pine/noel/gold/signal…) được GIỮ để không phải sửa component, chỉ gán lại giá trị.
+ */
+@theme {
+  --font-sans: var(--font-be-vietnam), 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  /* Canh Me: tiêu đề lớn = Be Vietnam Pro ExtraBold 800 ("Be Vietnam Pro Canh Me ExtraBold" / "InterData Christmas Display") */
+  --font-display: var(--font-be-vietnam), 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Thương hiệu (interdata.vn :root + Canh Me) */
+  --color-brand-700: #031677; /* --brand-strong — footer, chữ trên nền vàng, tiêu đề thẻ giá */
+  --color-brand-600: #0036c4; /* --brand-hover */
+  --color-brand-500: #0043ec; /* --brand-primary — CTA, eyebrow, thanh tab */
+  --color-brand-450: #0060ff; /* Canh Me: nút chu kỳ đang chọn */
+  --color-brand-400: #0871ff; /* Canh Me: đầu gradient nút "Đăng ký ngay" */
+  --color-brand-300: #448dff; /* Canh Me: viền thẻ chương trình */
+  --color-brand-200: #cbd9f1; /* Canh Me: viền thanh chu kỳ */
+  --color-brand-100: #eef3ff; /* --brand-subtle */
+
+  /* Nền tối — Canh Me: trang #070d1a, huy hiệu #0a1d4f, --brand-card #102681, thẻ chương trình #043a9d */
+  --color-night-950: #050a14; /* SUY DIỄN: tối hơn nền trang 1 bậc (lớp phủ, modal) */
+  --color-night-900: #070d1a; /* Canh Me main background */
+  --color-night-800: #0a1d4f; /* Canh Me gift badge */
+  --color-night-700: #102681; /* --brand-card */
+  --color-night-600: #043a9d; /* Canh Me program card (đầu gradient) */
+  --color-night-500: #4558a4; /* --border-on-dark */
+
+  /* Thành công (--success #17633d; bậc sáng suy diễn cho nền tối) */
+  --color-pine-600: #17633d;
+  --color-pine-500: #1f8a55;
+  --color-pine-400: #2fb36f;
+  --color-pine-300: #7fe0a8;
+
+  /* Đỏ khuyến mãi Canh Me (--canh-me-promo-red*) */
+  --color-noel-600: #a91029; /* --canh-me-promo-red-deep */
+  --color-noel-500: #cf2638; /* --canh-me-promo-red */
+  --color-noel-400: #ed6271; /* --canh-me-promo-red-light */
+
+  /* Vàng Canh Me (gradient nút "Ưu đãi" & tiêu đề phụ: #ff9b32 → #ffc247 → #ffe07a) */
+  --color-gold-600: #ff9b32;
+  --color-gold-500: #ffb23f; /* SUY DIỄN: điểm giữa #ff9b32–#ffc247 */
+  --color-gold-400: #ffc247;
+  --color-gold-300: #ffe07a;
+
+  --color-snow: #f8fbff; /* Canh Me: chữ trên nền tối */
+  --color-mist: #cbd5f7; /* --text-on-dark-secondary */
+  --color-fog: #8d9bd0; /* SUY DIỄN (giữ từ bản trước) */
+
+  /* Nhấn công nghệ — Canh Me dùng xanh sáng #5fb6ff (viền huy hiệu) thay cho cyan */
+  --color-signal: #5fb6ff;
+  --color-signal-dim: #1f5fa8; /* SUY DIỄN */
+
+  --color-tier-legendary: #ffc247;
+  --color-tier-epic: #ff9b32;
+  --color-tier-rare: #5fb6ff;
+  --color-tier-common: #cbd5f7;
+
+  /* Bo góc Canh Me: nhãn/nút nhỏ 8px, nút giá 6px, thẻ 16px, nút CTA & thanh chu kỳ 999px */
+  --radius-chip: 8px;
+  --radius-panel: 16px;
+  --radius-pill: 999px;
+  --shadow-brand: 0 6px 24px rgb(0 67 236 / 0.28); /* Canh Me CTA "Dùng thử miễn phí" */
+  --shadow-panel: inset 0 0 26px rgb(69 145 255 / 0.4), 0 16px 42px rgb(0 17 54 / 0.4); /* Canh Me program card */
+  --gradient-gold: linear-gradient(135deg, #ff9b32 0%, #ffc247 55%, #ffe07a 100%);
+  --gradient-red: linear-gradient(90deg, #cf2638, #c31d32 50%, #a91029);
+  --gradient-program: radial-gradient(at 66% 50%, #061c4a 0%, transparent 66%), linear-gradient(108deg, #043a9d, #064dc0 56%, #082a64);
+  --gradient-button: linear-gradient(120deg, #0871ff, #0054f3);
+
+  --animate-signal: signal-flow 1.1s linear infinite;
+  --animate-glow: server-glow 2.4s ease-in-out infinite;
+  --animate-pop: score-pop 0.9s ease-out forwards;
+  --animate-rise: rise-in 0.5s ease-out both;
+}
+
+@keyframes signal-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes server-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes score-pop {
+  0% {
+    transform: translateY(6px) scale(0.8);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(-4px) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-28px) scale(1);
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, -10vh, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 20px), 110vh, 0);
+  }
+}
+@keyframes lid-open {
+  0% {
+    transform: rotateX(0deg);
+  }
+  60% {
+    transform: rotateX(-118deg);
+  }
+  100% {
+    transform: rotateX(-105deg);
+  }
+}
+@keyframes rays {
+  from {
+    transform: rotate(0deg) scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(40deg) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px) rotate(-1deg);
+  }
+  75% {
+    transform: translateX(3px) rotate(1deg);
+  }
+}
+@keyframes unlock {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* DATO — hoạt ảnh nhàn rỗi nhẹ (thở, chớp mắt, lõi phát sáng) */
+@keyframes dato-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.006, 0.994);
+  }
+}
+@keyframes dato-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.92);
+  }
+}
+@keyframes dato-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes dato-core {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes dato-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background-color: var(--color-night-900);
+    color: var(--color-snow);
+    font-family: var(--font-sans);
+    /* Canh Me: nền #070d1a + quầng xanh thương hiệu góc phải trên + lưới mạch mảnh (--circuit-line #6191ef) */
+    background-image:
+      radial-gradient(900px 520px at 82% 8%, rgb(0 115 255 / 0.14), transparent 64%),
+      linear-gradient(rgb(97 145 239 / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(97 145 239 / 0.06) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      40px 40px,
+      40px 40px;
+    background-attachment: fixed, scroll, scroll;
+    min-height: 100dvh;
+  }
+  /* interdata.vn --focus-dark: viền trắng trên nền tối */
+  :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--color-gold-400);
+    color: var(--color-night-900);
+  }
+}
+
+@layer components {
+  /* Khung "mặt rack máy chủ" — dùng cho khối nội dung chính, không lạm dụng card */
+  /* Khối nội dung trên nền tối — theo thanh thông số Canh Me (nền xanh đậm trong suốt, viền xanh sáng mảnh) */
+  .rack {
+    position: relative;
+    background-color: rgb(10 29 79 / 0.72);
+    border: 1px solid rgb(128 185 255 / 0.26);
+    border-radius: var(--radius-panel);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 16px 42px -20px rgb(0 17 54 / 0.8);
+  }
+  /* Thẻ chương trình Canh Me: gradient xanh thương hiệu, viền #448dff, quầng sáng trong */
+  .panel-program {
+    position: relative;
+    background-image: var(--gradient-program);
+    border: 1px solid var(--color-brand-300);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+  }
+  /* Thẻ sáng kiểu "thẻ giá" Canh Me (nền trắng, tiêu đề xanh đậm) */
+  .panel-light {
+    color: #10151d;
+    background: linear-gradient(120deg, #fff, #f7f9fc);
+    border: 1px solid #d6d9de;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgb(0 0 0 / 0.2);
+  }
+  /* Nhãn "eyebrow" Canh Me: nền xanh thương hiệu, chữ in hoa 800, bo 8px */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 6px 14px;
+    border-radius: var(--radius-chip);
+    background: var(--color-brand-500);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    line-height: 1.5;
+  }
+  /* Tiêu đề hiển thị Canh Me: ExtraBold, chữ in hoa, khoảng chữ âm */
+  .display-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  .section-title {
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.3;
+  }
+  /* Tiêu đề phụ vàng Canh Me: chữ gradient vàng */
+  .text-gold-gradient {
+    background-image: var(--gradient-gold);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Ghi chú đỏ Canh Me ("Có thể kết thúc sớm…") */
+  .note-red {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 8px 12px;
+    border-radius: 7px;
+    border: 1px solid #ef7652;
+    background-image: linear-gradient(100deg, #aa3215, #99201e 70%, #8f1924);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  /* Nhãn đỏ dạng viên ("Đăng ký nhiều", "Nổi bật") */
+  .badge-red {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid #f58ba0;
+    background-image: linear-gradient(110deg, #df2342, #ad1035);
+    box-shadow: 0 4px 12px rgb(173 16 53 / 0.19);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  /* Thanh thông số Canh Me (chip trong thẻ chương trình) */
+  .spec-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    padding: 8px 12px;
+    border-radius: var(--radius-chip);
+    border: 1px solid rgb(128 185 255 / 0.33);
+    background: rgb(6 27 72 / 0.4);
+    color: var(--color-snow);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  /* Thanh chọn kiểu "chu kỳ thanh toán" Canh Me: rãnh trắng, mục chọn xanh */
+  .seg {
+    display: inline-flex;
+    gap: 4px;
+    padding: 6px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-brand-200);
+    background: #fff;
+  }
+  .seg > * {
+    min-height: 40px;
+    padding: 0 1rem;
+    border-radius: var(--radius-pill);
+    color: #172033;
+    font-weight: 600;
+  }
+  .seg > [aria-selected='true'],
+  .seg > [aria-pressed='true'] {
+    background: var(--color-brand-450);
+    color: #fff;
+  }
+  /* Dải băng đỏ chạy chữ Canh Me */
+  .ribbon-red {
+    background-image: var(--gradient-red);
+    border-block: 1px solid #ed6271;
+    color: #fff;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .rack-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-mist);
+    font-weight: 600;
+  }
+  .rack-label::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--color-signal);
+    box-shadow: 0 0 6px var(--color-signal);
+  }
+  .dato-breathe {
+    animation: dato-breathe 3.2s ease-in-out infinite;
+  }
+  .dato-shadow {
+    animation: dato-shadow 3.2s ease-in-out infinite;
+  }
+  .dato-blink {
+    animation: dato-blink 4.2s ease-in-out infinite;
+  }
+  .dato-core {
+    animation: dato-core 1.3s ease-in-out infinite;
+  }
+  .dato-spin {
+    animation: dato-spin 1.2s linear infinite;
+    transform-origin: 200px 198px;
+  }
+
+  /* Nút theo phong cách interdata.vn: bo tròn 999px, chữ đậm 700 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    transition:
+      transform 0.12s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      opacity 0.15s;
+    user-select: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.99);
+  }
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  /* Hành động chính = xanh thương hiệu InterData (--brand-primary / --brand-hover) */
+  .btn-primary {
+    background: var(--color-brand-500);
+    color: var(--color-snow);
+    box-shadow: var(--shadow-brand);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-brand-600);
+  }
+  /* Hành động thưởng (mở kho quà, nhận quà) = nút "Ưu đãi" Canh Me: gradient vàng, chữ xanh đậm */
+  .btn-gold {
+    background-image: var(--gradient-gold);
+    color: var(--color-brand-700);
+    box-shadow:
+      inset 0 0 0 1px rgb(189 76 0 / 0.18),
+      0 6px 20px rgb(236 115 18 / 0.28);
+  }
+  .btn-gold:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+  /* Nút CTA Canh Me: viên xanh + vòng tròn trắng chứa mũi tên ở cuối (dùng <span class="btn-cta-icon">) */
+  .btn-cta-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -0.9rem;
+    border-radius: 9999px;
+    background: #fff;
+    color: var(--color-brand-500);
+    flex-shrink: 0;
+  }
+  .btn-cta {
+    padding-right: 6px;
+    gap: 0.9rem;
+  }
+  .btn-cta .btn-cta-icon {
+    margin-right: 0;
+  }
+  @media (min-width: 640px) {
+    .btn-cta {
+      padding-right: 8px;
+    }
+    .btn-cta .btn-cta-icon {
+      width: 50px;
+      height: 50px;
+    }
+  }
+  /* Nút đăng ký trong thẻ sáng (Canh Me "Đăng ký ngay"): gradient xanh, bo 6px */
+  .btn-block {
+    background-image: var(--gradient-button);
+    border: 1px solid #2d7fff;
+    border-radius: 6px;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  }
+  .btn-hero {
+    min-height: 56px;
+    padding: 0 1.75rem;
+    font-size: 1.05rem;
+  }
+  @media (min-width: 640px) {
+    .btn-hero {
+      min-height: 66px; /* nút hero interdata.vn */
+      padding: 0 2.25rem;
+    }
+  }
+  /* Hero + vòng tròn mũi tên: lề trái vừa chữ, lề phải ôm sát vòng tròn (ghi đè padding của .btn-hero) */
+  .btn-hero.btn-cta {
+    padding: 0 6px 0 1.4rem;
+  }
+  @media (min-width: 640px) {
+    .btn-hero.btn-cta {
+      padding: 0 8px 0 1.75rem;
+    }
+  }
+  .btn-secondary {
+    background: rgb(6 27 72 / 0.4);
+    color: var(--color-snow);
+    border: 1px solid rgb(128 185 255 / 0.4);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-brand-300);
+    background: rgb(68 141 255 / 0.12);
+  }
+  .btn-go {
+    background: var(--color-pine-500);
+    color: var(--color-snow);
+    box-shadow: 0 3px 0 var(--color-pine-600);
+  }
+  .btn-go:hover:not(:disabled) {
+    background: var(--color-pine-400);
+  }
+  .btn-danger {
+    background-image: linear-gradient(110deg, #df2342, #ad1035);
+    color: var(--color-snow);
+    box-shadow: 0 4px 12px rgb(173 16 53 / 0.25);
+  }
+  .btn-danger:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .btn-ghost {
+    background: rgb(255 255 255 / 0.04);
+    color: var(--color-snow);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.08);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid currentColor;
+  }
+  .dev-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #fff;
+    background: var(--color-noel-500);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
