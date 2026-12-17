@@ -26,6 +26,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-dato}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-dato}
       CAMPAIGN_SLUG: ${CAMPAIGN_SLUG:-noel-2026}
       APP_ENV: production
+      ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
       db: { condition: service_healthy }
 

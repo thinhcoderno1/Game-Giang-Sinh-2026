@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-17 — Tự tạo admin OWNER đầu tiên khi deploy
+- `docker-migrate.sh`: nếu có `ADMIN_BOOTSTRAP_USERNAME` + `ADMIN_PASSWORD` → `admin:create --role OWNER --skip-existing` (đã có thì bỏ qua, không đổi mật khẩu; không có mật khẩu thì không tự sinh để tránh lộ trong log). `compose.coolify.yaml` truyền 2 biến này cho service migrate.
+
 ## 2026-12-17 — Gửi email qua Maileroo SMTP
 - Thêm lệnh `pnpm email:test --to <email> [--env <file>]` (scripts/email-test.ts): kiểm tra đăng nhập SMTP và gửi 1 thư thử, không in mật khẩu.
 - Bản chạy thật local (.env.production.local) bật `EMAIL_TRANSPORT=smtp` qua Maileroo (smtp.maileroo.com:587, người gửi christmasdeals@interdeals.vn). Thư thử đã tới nơi nhưng vào Spam — người quản lý chấp nhận; cải thiện bằng SPF/DKIM/DMARC cho interdeals.vn khi cần.

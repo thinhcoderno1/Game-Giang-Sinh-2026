@@ -129,7 +129,13 @@ Migration **chỉ thêm**, không xóa dữ liệu. Seed dev **không bao giờ*
 - **Backup DB trước khi migrate** (mục 12).
 
 ### Tạo tài khoản admin
-Chạy trong container migrator (có đủ công cụ): `pnpm admin:create` (xem hướng dẫn tham số khi chạy). Dùng mật khẩu mạnh, bật TOTP. Không có trang đăng ký admin công khai.
+Container `app` không có công cụ dòng lệnh; container `migrate` chạy xong là tắt — nên admin OWNER đầu tiên được tạo **tự động lúc deploy**:
+1. Thêm biến cho service `migrate` (cách B) hoặc Application migrator (cách A): `ADMIN_BOOTSTRAP_USERNAME` (vd. `thinh`) và `ADMIN_PASSWORD` (**Secret**, ≥ 12 ký tự, mật khẩu mạnh).
+2. Deploy. Log migrate in `Tạo admin OWNER … nếu chưa có` → `Đã tạo admin`. Mật khẩu KHÔNG in ra log (thiếu ADMIN_PASSWORD thì bỏ qua, không tự sinh).
+3. Đăng nhập `https://<tên-miền>/admin/login`.
+4. Sau khi đăng nhập được: **xóa** `ADMIN_PASSWORD` khỏi biến môi trường Coolify (các lần deploy sau tự bỏ qua vì tài khoản đã tồn tại; không bao giờ đổi mật khẩu tài khoản cũ).
+
+Admin khác (OPERATOR/ANALYST) hoặc có TOTP: chạy `pnpm admin:create --username … --role … [--totp]` từ một container migrator đang chạy, hoặc từ máy có kết nối DB nội bộ. Không có trang đăng ký admin công khai.
 
 ### Mở chiến dịch
 1. Chiến dịch sau `campaign:init` ở trạng thái **DRAFT** — người chơi chưa thể nhận lượt/điểm/quà.
