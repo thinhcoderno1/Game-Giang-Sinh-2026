@@ -28,7 +28,7 @@ export default async function AdminOverview() {
 
       <section>
         <h2 className="mb-2 text-lg font-bold">Phễu màn chơi</h2>
-        <p className="mb-2 text-xs text-mist">Số lượt chơi đã bắt đầu / hoàn thành đủ 3 minigame của từng màn. Thời gian là trung vị mỗi minigame của màn.</p>
+        <p className="mb-2 text-xs text-mist">Số lượt chơi đã bắt đầu / hoàn thành từng màn. Thời gian là trung vị mỗi minigame của màn.</p>
         <Table head={['Màn', 'Lượt bắt đầu', 'Lượt hoàn thành màn', 'Tỷ lệ', 'Thời gian giải trung vị']} empty={o.levelFunnel.length === 0}>
           {o.levelFunnel.map((l) => (
             <tr key={l.level}>

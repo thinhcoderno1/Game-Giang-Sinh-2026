@@ -4,7 +4,7 @@ import type { User } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/db';
 import { CONFIG_VERSION, POINTS, TOTAL_WEIGHT_BP } from '@/lib/campaign/definition';
 import { assertAccepting, getCampaign } from '@/lib/campaign/service';
-import { isFinalEligible, runScore } from '@/lib/points/rules';
+import { CURRENT_CHALLENGE_KEY, isFinalEligible, runScore } from '@/lib/points/rules';
 import { currentProbabilities, drawFinal, validateWeights, type DrawCandidate, type RandomInt } from '@/lib/rewards/draw';
 import { audit, track } from '@/lib/server/audit';
 import { AppError } from '@/lib/server/errors';
@@ -83,10 +83,10 @@ export async function claimFinal(user: User, runId: string, now: Date, rng: Rand
     const openReview = await tx.fraudReview.count({ where: { campaignId: campaign.id, userId: user.id, state: 'OPEN', reasonCode: { startsWith: 'BLOCK_' } } });
     if (openReview > 0) throw new AppError('REVIEW_REQUIRED', 'Tài khoản đang được rà soát. Vui lòng liên hệ hỗ trợ InterData.');
 
-    const challengesCompleted = await tx.pointEvent.count({ where: { campaignId: campaign.id, userId: user.id, sourceType: 'CHALLENGE_COMPLETE', runId } });
+    const challengesCompleted = await tx.pointEvent.count({ where: { campaignId: campaign.id, userId: user.id, sourceType: 'CHALLENGE_COMPLETE', runId, sourceKey: CURRENT_CHALLENGE_KEY } });
     const score = runScore(challengesCompleted);
     if (!isFinalEligible(score, challengesCompleted) || run.status === 'FINAL_CLAIMED' || run.status === 'EXPIRED') {
-      throw new AppError('FINAL_NOT_ELIGIBLE', `Cần đạt ${POINTS.finalThreshold} điểm và hoàn thành đủ ${POINTS.totalChallenges} minigame của lượt này.`);
+      throw new AppError('FINAL_NOT_ELIGIBLE', `Cần đạt ${POINTS.finalThreshold} điểm và hoàn thành đủ ${POINTS.totalChallenges} màn của lượt này.`);
     }
 
     const defs = [...(await rewardDefs(tx, campaign.id)).values()].filter((d) => d.sourceType === 'FINAL').sort((a, b) => a.sortOrder - b.sortOrder);

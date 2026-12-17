@@ -43,7 +43,7 @@ test('Bản đồ / hướng dẫn chỉ sau đăng nhập', async ({ page }) =>
   await expect(page.locator('body')).not.toContainText('Kho quà cuối');
 });
 
-test('Hành trình: onboarding → bắt đầu lượt → giải đủ màn 1 (3 minigame) → 30 điểm, mốc Voucher VPS giảm 20%', async ({ page }, info) => {
+test('Hành trình: onboarding → bắt đầu lượt → giải màn 1 (1 minigame) → 30 điểm, mốc Voucher VPS giảm 20%', async ({ page }, info) => {
   await prepare(page);
   await mockLoginNew(page, `E2E ${info.project.name} ${Date.now() % 100000}`);
   await skipOnboarding(page);
@@ -56,29 +56,24 @@ test('Hành trình: onboarding → bắt đầu lượt → giải đủ màn 1 
   await expect(page.getByRole('grid').first()).toBeVisible();
   await noHorizontalOverflow(page);
 
-  for (let stage = 1; stage <= 3; stage++) {
-    if (stage > 1) await page.waitForURL(new RegExp(`/1/${stage}$`));
+  {
     await expect(page.getByRole('grid').first()).toBeVisible();
-    // Mỗi minigame màn 1 là một loại khác nhau → "Cách chơi" tự mở lần đầu, có Mục tiêu + bước + Mẹo
+    // Lần đầu gặp loại minigame → "Cách chơi" tự mở, có Mục tiêu + bước + Mẹo
     const howto = page.getByRole('dialog', { name: /.+/ });
     await expect(howto.getByText('Mẹo:')).toBeVisible();
     await dismissHowTo(page);
     await Promise.all([page.waitForResponse((r) => r.url().includes('/api/dev/solve')), page.getByRole('button', { name: /Giải hộ/ }).click()]); // DEV: điền lời giải lên bảng
     await page.getByRole('button', { name: 'Kiểm tra', exact: true }).click(); // server kiểm tra như người chơi thật
     const dlg = page.getByRole('dialog');
-    await expect(dlg.getByLabel('Cộng 10 điểm')).toBeVisible();
-    await expect(dlg).toContainText(`Điểm lượt: ${stage * 10}/240`);
-    if (stage < 3) {
-      await dlg.getByRole('link', { name: /Minigame tiếp theo/ }).click();
-    } else {
-      await expect(dlg).toContainText('Hoàn thành màn 1');
-      await expect(dlg).toContainText('Voucher VPS giảm 20%');
-      await expect(dlg.getByRole('link', { name: /Sang màn 2/ })).toBeVisible();
-    }
+    await expect(dlg.getByLabel('Cộng 30 điểm')).toBeVisible();
+    await expect(dlg).toContainText('Điểm lượt: 30/240');
+    await expect(dlg).toContainText('Hoàn thành màn 1');
+    await expect(dlg).toContainText('Voucher VPS giảm 20%');
+    await expect(dlg.getByRole('link', { name: /Sang màn 2/ })).toBeVisible();
   }
   expect(await runsUsed(page)).toBe(1);
 
-  // Trở về bản đồ: tiếp tục ở màn 2; minigame 1.1 đã xong vẫn giữ trạng thái
+  // Trở về bản đồ: tiếp tục ở màn 2; màn 1 đã xong vẫn giữ trạng thái
   await page.goto('/game');
   await expect(page.getByRole('link', { name: /Chơi tiếp|Tiếp tục chơi/ }).first()).toHaveAttribute('href', /\/2\/1$/);
   await page.goto(runUrl);
@@ -111,7 +106,7 @@ test('Xem lại hướng dẫn: đi hết các bước, không tiêu lượt', a
   expect(await runsUsed(page)).toBe(0);
 });
 
-test('Kho quà cuối: lượt đủ 240 điểm + 24 minigame → mở → quà vào kho quà', async ({ page }, info) => {
+test('Kho quà cuối: lượt đủ 240 điểm + 8 màn → mở → quà vào kho quà', async ({ page }, info) => {
   await prepare(page);
   await mockLoginNew(page, `E2E vault ${info.project.name} ${Date.now() % 100000}`);
   await skipOnboarding(page);
@@ -120,7 +115,7 @@ test('Kho quà cuối: lượt đủ 240 điểm + 24 minigame → mở → quà
   await page.getByRole('link', { name: /Mở kho quà cuối/ }).first().click();
   await page.waitForURL(/\/treasure$/);
   await page.getByRole('button', { name: /Mở kho quà/ }).click();
-  // Giải tức thì 24 minigame bằng dev tool → điểm rủi ro gameplay chạm ngưỡng → hệ thống hỏi CAPTCHA (mock ở dev).
+  // Giải tức thì 8 màn bằng dev tool → điểm rủi ro gameplay chạm ngưỡng → hệ thống hỏi CAPTCHA (mock ở dev).
   // Đây là hành vi đúng: chỉ hỏi xác minh, không loại người chơi, không đổi tỷ lệ quà.
   await passCaptchaIfAsked(page, page.getByRole('link', { name: 'Xem kho quà của tôi' }));
   await page.goto('/rewards');

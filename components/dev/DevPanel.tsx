@@ -124,7 +124,7 @@ export function DevPanel(p: Props) {
               <button disabled={busy} className="btn btn-secondary !min-h-9 text-sm" onClick={() => run({ action: 'skipTo', level: skipLevel, stage: skipStage }, `Đã nhảy tới ${skipLevel}.${skipStage}`)}>Nhảy tới minigame</button>
             </div>
             <h3 className="mt-4 font-semibold">Lượt đủ điều kiện kho quà cuối</h3>
-            <p className="text-xs text-fog">Giải đủ 24 minigame bằng lời giải đã lưu, nộp qua service thật (dùng lượt đang mở, hoặc tiêu 1 lượt trống).</p>
+            <p className="text-xs text-fog">Giải đủ 8 màn bằng lời giải đã lưu, nộp qua service thật (dùng lượt đang mở, hoặc tiêu 1 lượt trống).</p>
             <button disabled={busy} className="btn btn-secondary mt-1 !min-h-9 text-sm" onClick={() => run({ action: 'eligibleRun' }, 'Đã tạo lượt đủ điều kiện')}>Tạo lượt 240 điểm (24/24)</button>
             <h3 className="mt-4 font-semibold">Mở kho quà cuối với kết quả chỉ định</h3>
             <div className="mt-1 flex flex-wrap gap-2">

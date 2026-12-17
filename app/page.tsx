@@ -28,7 +28,7 @@ function untilLabel(endAt: Date): string {
 }
 
 /** Nội dung dải băng: chỉ lặp lại thông tin đã công khai trên landing */
-const RIBBON = [CAMPAIGN.name, '8 màn · 24 thử thách logic', ...TEASER_PRIZES.map((p) => p.name)];
+const RIBBON = [CAMPAIGN.name, '8 màn chơi logic', ...TEASER_PRIZES.map((p) => p.name)];
 
 const PRIZE_ICON = { cloud: Cloud, server: Server, voucher: TicketPercent } as const;
 

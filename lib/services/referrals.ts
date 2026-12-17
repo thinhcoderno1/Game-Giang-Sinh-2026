@@ -24,7 +24,7 @@ export interface RefAttribution {
  * - tài khoản Game VỪA ĐƯỢC TẠO trong lần đăng nhập này (tài khoản đã tồn tại đăng nhập lại / đăng ký lại → không tính);
  * - tài khoản tạo SAU thời điểm gắn referral và trong thời gian chiến dịch; chương trình chưa kết thúc;
  * - không tự giới thiệu. Một người được mời chỉ thuộc về một người giới thiệu (unique campaign+invitee).
- * Chỉ GHI NHẬN (PENDING/VERIFIED) — không cộng thưởng. Thưởng chỉ khi người được mời xác minh tài khoản (Google / link email) + xong đủ màn 1.
+ * Chỉ GHI NHẬN (PENDING/VERIFIED) — không cộng thưởng. Thưởng chỉ khi người được mời xác minh tài khoản (Google / link email) + xong đủ 3 màn đầu (REFERRAL.qualifyingLevels).
  */
 export async function recordReferralOnLogin(user: User, isNewUser: boolean, attribution: RefAttribution | null, now: Date): Promise<void> {
   const campaign = await getCampaign();
@@ -152,20 +152,20 @@ export function referralDecision(r: ReferralRisk): string | null {
   return null;
 }
 
-/** Màn 1 đã hoàn thành ĐỦ 3 minigame trong một lượt bất kỳ của người được mời */
-async function level1Completed(campaignId: string, inviteeId: string): Promise<boolean> {
+/** Người được mời đã hoàn thành ĐỦ REFERRAL.qualifyingLevels màn đầu (mọi minigame) trong CÙNG một lượt bất kỳ */
+async function qualifyingLevelsCompleted(campaignId: string, inviteeId: string): Promise<boolean> {
   const rows = await prisma.challengeProgress.groupBy({
     by: ['runId'],
-    where: { level: 1, status: 'COMPLETED', run: { userId: inviteeId, campaignId } },
+    where: { level: { lte: REFERRAL.qualifyingLevels }, stage: { lte: POINTS.challengesPerLevel }, status: 'COMPLETED', run: { userId: inviteeId, campaignId } },
     _count: { _all: true },
   });
-  return rows.some((r) => r._count._all >= POINTS.challengesPerLevel);
+  return rows.some((r) => r._count._all >= REFERRAL.qualifyingLevels * POINTS.challengesPerLevel);
 }
 
 /**
- * Người được mời hoàn thành đủ màn 1 → referral QUALIFIED (hoặc REVIEW nếu có tín hiệu mạnh) và cấp lượt cho người mời.
+ * Người được mời hoàn thành đủ 3 màn đầu → referral QUALIFIED (hoặc REVIEW nếu có tín hiệu mạnh) và cấp lượt cho người mời.
  * Điều kiện: tài khoản Game MỚI (kiểm tra lúc ghi nhận), đã xác minh tài khoản,
- * hoàn thành TOÀN BỘ màn 1, qua kiểm tra chống gian lận. Idempotent; chạy lại an toàn (retry/đồng thời).
+ * hoàn thành đủ REFERRAL.qualifyingLevels màn đầu trong một lượt, qua kiểm tra chống gian lận. Idempotent; chạy lại an toàn (retry/đồng thời).
  */
 export async function tryQualifyReferralForInvitee(inviteeId: string, now: Date): Promise<void> {
   const campaign = await getCampaign();
@@ -174,7 +174,7 @@ export async function tryQualifyReferralForInvitee(inviteeId: string, now: Date)
   if (!ref || (ref.status !== 'VERIFIED' && ref.status !== 'PENDING')) return;
   const invitee = await prisma.user.findUnique({ where: { id: inviteeId } });
   if (!invitee || verificationGap(invitee)) return; // chưa xác thực đủ → giữ PENDING
-  if (!(await level1Completed(campaign.id, inviteeId))) return;
+  if (!(await qualifyingLevelsCompleted(campaign.id, inviteeId))) return;
 
   const risk = await analyzeReferral(campaign.id, ref, now);
   await withTx(async (tx) => {

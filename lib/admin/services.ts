@@ -128,7 +128,7 @@ export interface Overview {
   verified: number;
   /** Tài khoản Game được tạo (email/mật khẩu hoặc Google) */
   accountsCreated: number;
-  /** Phễu theo màn: số lượt đã bắt đầu màn N / số lượt hoàn thành đủ 3 minigame của màn N */
+  /** Phễu theo màn: số lượt đã bắt đầu màn N / số lượt hoàn thành màn N */
   levelFunnel: { level: number; started: number; completed: number; completionRate: number; medianSolveSec: number | null }[];
   /** Phễu theo từng minigame (màn × thử thách) */
   challengeFunnel: { level: number; stage: number; started: number; completed: number; completionRate: number; medianSolveSec: number | null }[];
@@ -156,7 +156,7 @@ export async function getOverview(actor: AdminActor | null): Promise<Overview> {
       WITH per AS (
         SELECT cp.run_id, cp.level, COUNT(*) FILTER (WHERE cp.status = 'COMPLETED') AS done
         FROM challenge_progress cp JOIN game_runs gr ON gr.id = cp.run_id
-        WHERE gr.campaign_id = ${c.id}::uuid
+        WHERE gr.campaign_id = ${c.id}::uuid AND cp.stage <= ${POINTS.challengesPerLevel}
         GROUP BY cp.run_id, cp.level
       ), med AS (
         SELECT cp.level, percentile_cont(0.5) WITHIN GROUP (ORDER BY cp.solve_ms) AS median_ms
@@ -272,7 +272,7 @@ export async function listPlayers(actor: AdminActor | null, opts: { q?: string; 
     SELECT u.id AS user_id, COALESCE(u.email, u.portal_user_id, u.id::text) AS account, u.display_name, (u.email_verified_at IS NOT NULL) AS verified,
            cu.status::text AS status, cu.joined_at, cu.risk_score,
            (SELECT COUNT(*) FROM challenge_progress cp JOIN game_runs g2 ON g2.id = cp.run_id
-             WHERE g2.campaign_id = cu.campaign_id AND g2.user_id = u.id AND cp.status = 'COMPLETED') AS challenges,
+             WHERE g2.campaign_id = cu.campaign_id AND g2.user_id = u.id AND cp.status = 'COMPLETED' AND cp.stage <= ${POINTS.challengesPerLevel}) AS challenges,
            (SELECT COUNT(*) FROM game_runs gr WHERE gr.campaign_id = cu.campaign_id AND gr.user_id = u.id) AS runs,
            (SELECT COUNT(*) FROM reward_grants g WHERE g.campaign_id = cu.campaign_id AND g.user_id = u.id) AS rewards,
            (SELECT COUNT(*) FROM referrals rf WHERE rf.campaign_id = cu.campaign_id AND rf.inviter_id = u.id AND rf.status = 'QUALIFIED') AS refs,
@@ -314,7 +314,7 @@ export async function getPlayer(actor: AdminActor | null, userId: string) {
   const [runs, done, rewards, refsOut, refIn, fraud, signals] = await Promise.all([
     prisma.gameRun.findMany({ where: { campaignId: c.id, userId }, orderBy: { runNumber: 'asc' }, include: { grant: true } }),
     prisma.challengeProgress.findMany({
-      where: { status: 'COMPLETED', run: { campaignId: c.id, userId } },
+      where: { status: 'COMPLETED', stage: { lte: POINTS.challengesPerLevel }, run: { campaignId: c.id, userId } },
       select: { runId: true, level: true, stage: true },
     }),
     prisma.rewardGrant.findMany({ where: { campaignId: c.id, userId }, include: { definition: true, redemption: true }, orderBy: { grantedAt: 'desc' } }),
@@ -403,8 +403,8 @@ export async function listRuns(actor: AdminActor | null, opts: { status?: string
   >`
     SELECT gr.id, gr.user_id, COALESCE(u.email, u.portal_user_id, u.id::text) AS account, gr.run_number, gr.status::text AS status, rg.source::text AS source, rg.batch,
            gr.started_at, gr.final_claimed_at,
-           (SELECT COUNT(*) FROM challenge_progress cp WHERE cp.run_id = gr.id AND cp.status = 'COMPLETED') AS completed,
-           (SELECT COUNT(*) FROM (SELECT cp.level FROM challenge_progress cp WHERE cp.run_id = gr.id AND cp.status = 'COMPLETED'
+           (SELECT COUNT(*) FROM challenge_progress cp WHERE cp.run_id = gr.id AND cp.status = 'COMPLETED' AND cp.stage <= ${POINTS.challengesPerLevel}) AS completed,
+           (SELECT COUNT(*) FROM (SELECT cp.level FROM challenge_progress cp WHERE cp.run_id = gr.id AND cp.status = 'COMPLETED' AND cp.stage <= ${POINTS.challengesPerLevel}
               GROUP BY cp.level HAVING COUNT(*) >= ${POINTS.challengesPerLevel}) lv) AS levels,
            COUNT(*) OVER () AS total
     FROM game_runs gr JOIN users u ON u.id = gr.user_id JOIN run_grants rg ON rg.id = gr.grant_id

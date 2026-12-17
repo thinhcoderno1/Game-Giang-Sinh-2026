@@ -44,12 +44,12 @@ const STEPS: Step[] = [
   },
   {
     kicker: 'Bản đồ hành trình',
-    title: `${LEVELS.length} màn × ${POINTS.challengesPerLevel} minigame = ${POINTS.totalChallenges} thử thách`,
+    title: `${LEVELS.length} màn, mỗi màn 1 minigame`,
     dato: { kind: 'def', pose: 'point' },
     body: (
       <>
         <ul className="g-onb-list">
-          <li>Chơi theo thứ tự: màn sau mở khi bạn hoàn thành cả {POINTS.challengesPerLevel} minigame của màn trước.</li>
+          <li>Chơi theo thứ tự: màn sau mở khi bạn hoàn thành màn trước.</li>
           <li>
             {easyLevels} màn đầu ở mức “Dễ” và “Trung bình”
             {easyMilestone && (
@@ -80,7 +80,7 @@ const STEPS: Step[] = [
   },
   {
     kicker: 'Điểm & cột mốc',
-    title: `+${POINTS.challengeComplete} điểm mỗi minigame, tối đa ${POINTS.maxPerRun} điểm/lượt`,
+    title: `+${POINTS.challengeComplete} điểm mỗi màn, tối đa ${POINTS.maxPerRun} điểm/lượt`,
     dato: { kind: 'wink', pose: 'present' },
     body: (
       <>
@@ -98,7 +98,7 @@ const STEPS: Step[] = [
   },
   {
     kicker: 'Kho quà cuối & lượt chơi',
-    title: `Đủ ${POINTS.finalThreshold} điểm và ${POINTS.totalChallenges}/${POINTS.totalChallenges} minigame để mở kho quà`,
+    title: `Đủ ${POINTS.finalThreshold} điểm và ${POINTS.totalChallenges}/${POINTS.totalChallenges} màn để mở kho quà`,
     dato: { kind: 'hero', pose: 'hero' },
     body: (
       <>
@@ -109,7 +109,7 @@ const STEPS: Step[] = [
           </li>
           <li>
             <Ticket size={16} className="mr-1 inline text-signal" aria-hidden />
-            Mỗi tài khoản có 1 lượt chơi. {REFERRAL.message} — lượt mới là một bộ {POINTS.totalChallenges} thử thách hoàn toàn mới.
+            Mỗi tài khoản có 1 lượt chơi. {REFERRAL.message} — lượt mới là {POINTS.totalChallenges} màn với đề hoàn toàn mới.
           </li>
           <li>Đăng nhập hay xem hướng dẫn không tốn lượt. Lượt chỉ được tính khi bạn bấm “Bắt đầu lượt chơi”.</li>
         </ul>

@@ -1,5 +1,5 @@
 /**
- * Kiểm thử tích hợp lõi V2: lượt chơi, 24 minigame (8 màn × 3), điểm, mốc theo tài khoản, thời gian chương trình.
+ * Kiểm thử tích hợp lõi: lượt chơi, v4 = 8 màn × 1 minigame (30 điểm/màn), điểm, mốc theo tài khoản, thời gian chương trình.
  * V1 → V2: các test điểm danh (CHECK-01/02/03) và khóa màn theo ngày (GAME-01) đã bị XÓA vì tính năng bị loại bỏ
  * theo yêu cầu V2 (§2: bỏ hoàn toàn điểm danh và mở khóa theo ngày). Ranh giới thời gian được kiểm tra trên cửa sổ chương trình.
  */
@@ -14,6 +14,7 @@ import { getCampaign } from '@/lib/campaign/service';
 import { getEngine } from '@/lib/game/engines';
 import { resetEnvCache } from '@/lib/env';
 import { solveCaptcha } from '@/lib/security/captcha';
+import { POINTS } from '@/lib/campaign/definition';
 import { completeChallenges, completeLevels, makeUser, resetDb, setupCampaign, solveChallenge, vn } from './helpers';
 
 const code = async (p: Promise<unknown>) => {
@@ -123,33 +124,32 @@ describe('Lượt chơi & tài khoản', () => {
   });
 });
 
-describe('Minigame (24 thử thách / lượt)', () => {
-  it('Thứ tự: minigame 2 khóa khi chưa xong minigame 1; màn 2 khóa khi chưa xong đủ 3 minigame màn 1', async () => {
+describe('Minigame (v4: 8 màn × 1 minigame / lượt)', () => {
+  it('Thứ tự: màn 2 khóa khi chưa xong màn 1; minigame 2–3 không còn tồn tại', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
-    expect(await code(startChallenge(u, r.runId, 1, 2, NOW, null))).toBe('CHALLENGE_LOCKED');
-    await solveChallenge(u, r.runId, 1, 1, NOW);
-    await solveChallenge(u, r.runId, 1, 2, NOW);
     expect(await code(startChallenge(u, r.runId, 2, 1, NOW, null))).toBe('LEVEL_LOCKED_BY_ORDER');
-    await solveChallenge(u, r.runId, 1, 3, NOW);
+    expect(await code(startChallenge(u, r.runId, 1, 2, NOW, null))).toBe('NOT_FOUND');
+    await solveChallenge(u, r.runId, 1, 1, NOW);
+    expect(await code(startChallenge(u, r.runId, 3, 1, NOW, null))).toBe('LEVEL_LOCKED_BY_ORDER');
     expect(await code(startChallenge(u, r.runId, 2, 1, NOW, null))).toBe('OK');
     const map = await getRunMap(u, r.runId);
     expect(map.levels[0]!.status).toBe('COMPLETED');
     expect(map.levels[1]!.challenges[0]!.status).toBe('IN_PROGRESS');
-    expect(map.levels[1]!.challenges[1]!.status).toBe('LOCKED');
+    expect(map.levels[2]!.challenges[0]!.status).toBe('LOCKED');
     expect(map.next).toEqual({ level: 2, stage: 1 });
   });
 
-  it('Mỗi màn có 3 minigame thật với cơ chế đa dạng; 24 minigame dùng đủ 4 engine', async () => {
+  it('Mỗi màn đúng 1 minigame; 8 màn dùng đủ 4 engine', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
     const map = await getRunMap(u, r.runId);
     expect(map.levels).toHaveLength(8);
-    for (const l of map.levels) expect(l.challenges).toHaveLength(3);
+    for (const l of map.levels) expect(l.challenges).toHaveLength(1);
     const engines = new Set(map.levels.flatMap((l) => l.challenges.map((c) => c.engine)));
     expect([...engines].sort()).toEqual(['circuit', 'grid', 'lights', 'nonogram']);
-    const variants = new Set(map.levels.flatMap((l) => l.challenges.map((c) => `${c.engine}:${c.variant}`)));
-    expect(variants.size).toBeGreaterThanOrEqual(8);
+    expect(POINTS.totalChallenges).toBe(8);
+    expect(POINTS.challengeComplete * POINTS.totalChallenges).toBe(POINTS.maxPerRun);
   });
 
   it('GAME-03/05: nộp trạng thái chưa đúng hoặc sai định dạng → không điểm', async () => {
@@ -168,10 +168,10 @@ describe('Minigame (24 thử thách / lượt)', () => {
   it('Không lộ seed/lời giải trong dữ liệu trả về client', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
-    for (const stage of [1, 2, 3]) {
-      if (stage > 1) await solveChallenge(u, r.runId, 1, stage - 1, NOW);
-      const v = await startChallenge(u, r.runId, 1, stage, NOW, null);
-      const puzzle = await prisma.puzzleInstance.findFirstOrThrow({ where: { runId: r.runId, level: 1, stage } });
+    for (const level of [1, 2, 3]) {
+      if (level > 1) await solveChallenge(u, r.runId, level - 1, 1, NOW);
+      const v = await startChallenge(u, r.runId, level, 1, NOW, null);
+      const puzzle = await prisma.puzzleInstance.findFirstOrThrow({ where: { runId: r.runId, level, stage: 1 } });
       const json = JSON.stringify(v);
       expect(json).not.toContain(puzzle.seedInternal);
       expect(json).not.toContain('solution');
@@ -184,7 +184,7 @@ describe('Minigame (24 thử thách / lượt)', () => {
     const b = await makeUser();
     const ra = await startRun(a, NOW);
     const rb = await startRun(b, NOW);
-    const va = await startChallenge(a, ra.runId, 1, 3, NOW, null).catch(() => null);
+    const va = await startChallenge(a, ra.runId, 3, 1, NOW, null).catch(() => null);
     expect(va).toBeNull(); // khóa theo thứ tự
     await completeChallenges(a, ra.runId, 2, NOW);
     await completeChallenges(b, rb.runId, 2, NOW);
@@ -194,31 +194,31 @@ describe('Minigame (24 thử thách / lượt)', () => {
     expect(JSON.stringify(pa[0]!.publicJson)).not.toEqual(JSON.stringify(pb[0]!.publicJson));
   });
 
-  it('Puzzle sinh cho cả 24 minigame đều có lời giải hợp lệ (engine.check của server)', async () => {
+  it('Puzzle sinh cho cả 8 màn đều có lời giải hợp lệ (engine.check của server)', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
     await completeLevels(u, r.runId, 8, NOW);
     const all = await prisma.puzzleInstance.findMany({ where: { runId: r.runId } });
-    expect(all).toHaveLength(24);
+    expect(all).toHaveLength(8);
     for (const p of all) {
       const engine = getEngine(p.engine as 'circuit');
       expect(engine.check(p.publicJson, p.solutionJson as number[]).solved).toBe(true);
     }
   });
 
-  it('GAME-07: nộp lại / đồng thời → tối đa +10/minigame/lượt', async () => {
+  it('GAME-07: nộp lại / đồng thời → tối đa +30/màn/lượt', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
     const first = await solveChallenge(u, r.runId, 1, 1, NOW);
-    expect(first.pointsAwarded).toBe(10);
+    expect(first.pointsAwarded).toBe(30);
     const again = await solveChallenge(u, r.runId, 1, 1, NOW);
     expect(again.alreadyCompleted).toBe(true);
     expect(again.pointsAwarded).toBe(0);
-    await startChallenge(u, r.runId, 1, 2, NOW, null);
-    const puzzle = await prisma.puzzleInstance.findUniqueOrThrow({ where: { runId_level_stage: { runId: r.runId, level: 1, stage: 2 } } });
-    const rs = await Promise.all(Array.from({ length: 10 }, () => submitChallenge(u, r.runId, 1, 2, puzzle.solutionJson as number[], NOW, null)));
-    expect(rs.filter((x) => x.pointsAwarded === 10)).toHaveLength(1);
-    expect(await points(u.id)).toBe(20);
+    await startChallenge(u, r.runId, 2, 1, NOW, null);
+    const puzzle = await prisma.puzzleInstance.findUniqueOrThrow({ where: { runId_level_stage: { runId: r.runId, level: 2, stage: 1 } } });
+    const rs = await Promise.all(Array.from({ length: 10 }, () => submitChallenge(u, r.runId, 2, 1, puzzle.solutionJson as number[], NOW, null)));
+    expect(rs.filter((x) => x.pointsAwarded === 30)).toHaveLength(1);
+    expect(await points(u.id)).toBe(60);
   });
 
   it('GAME-09: lưu tiến độ / chơi lại minigame không tiêu lượt, không cấp điểm; refresh giữ tiến độ', async () => {
@@ -244,41 +244,41 @@ describe('Điểm & cột mốc (V2)', () => {
   const milestoneCodes = async (userId: string) =>
     (await prisma.rewardGrant.findMany({ where: { userId, sourceType: 'MILESTONE' }, include: { definition: true } })).map((m) => m.definition.code).sort();
 
-  it('POINT-V2-01: 10 điểm/minigame, 30 điểm/màn; mốc 30 = Voucher VPS giảm 20% sau màn 1', async () => {
+  it('POINT-V4-01: 30 điểm/màn; mốc 30 = Voucher VPS giảm 20% ngay sau màn 1', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
-    await solveChallenge(u, r.runId, 1, 1, NOW);
-    await solveChallenge(u, r.runId, 1, 2, NOW);
-    expect(await points(u.id)).toBe(20);
     expect(await milestoneCodes(u.id)).toEqual([]);
-    const res = await solveChallenge(u, r.runId, 1, 3, NOW);
+    const res = await solveChallenge(u, r.runId, 1, 1, NOW);
     expect(res.levelCompleted).toBe(true);
     expect(res.run!.newMilestones.map((m) => m.key)).toEqual(['BRONZE']);
     expect(await points(u.id)).toBe(30);
     expect(await milestoneCodes(u.id)).toEqual(['MILESTONE_VPS_20']);
   });
 
-  it('POINT-V2-02: 90 → +3 tháng; 150 → giảm 35%; 180 → giảm 45%', async () => {
+  it('POINT-V4-02: màn 3 → 90 (+3 tháng); màn 5 → 150 (giảm 35%); màn 6 → 180 (giảm 45%)', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
-    await completeChallenges(u, r.runId, 9, NOW);
+    await completeChallenges(u, r.runId, 2, NOW);
+    expect(await milestoneCodes(u.id)).toEqual(['MILESTONE_VPS_20']);
+    await completeChallenges(u, r.runId, 3, NOW);
     expect(await milestoneCodes(u.id)).toEqual(['MILESTONE_VPS_20', 'MILESTONE_VPS_3M']);
-    await completeChallenges(u, r.runId, 15, NOW);
+    await completeChallenges(u, r.runId, 5, NOW);
     expect(await milestoneCodes(u.id)).toContain('MILESTONE_VPS_35');
-    await completeChallenges(u, r.runId, 18, NOW);
+    await completeChallenges(u, r.runId, 6, NOW);
     expect(await milestoneCodes(u.id)).toEqual(['MILESTONE_VPS_20', 'MILESTONE_VPS_35', 'MILESTONE_VPS_3M', 'MILESTONE_VPS_45']);
     const run = await prisma.gameRun.findUniqueOrThrow({ where: { id: r.runId } });
     expect(run.status).toBe('ACTIVE');
   });
 
-  it('POINT-V2-03: 240 điểm + đủ 24 minigame → mở kho quà cuối; 230 điểm → chưa', async () => {
+  it('POINT-V4-03: 240 điểm + đủ 8 màn → mở kho quà cuối; 210 điểm (7 màn) → chưa', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
-    await completeChallenges(u, r.runId, 23, NOW);
+    await completeChallenges(u, r.runId, 7, NOW);
+    expect(await points(u.id)).toBe(210);
     let run = await prisma.gameRun.findUniqueOrThrow({ where: { id: r.runId } });
     expect(run.status).toBe('ACTIVE');
     expect(await code(claimFinal(u, r.runId, NOW))).toBe('FINAL_NOT_ELIGIBLE');
-    const last = await solveChallenge(u, r.runId, 8, 3, NOW);
+    const last = await solveChallenge(u, r.runId, 8, 1, NOW);
     expect(last.run!.newMilestones.map((m) => m.key)).toContain('LEGENDARY');
     run = await prisma.gameRun.findUniqueOrThrow({ where: { id: r.runId } });
     expect(run.status).toBe('FINAL_ELIGIBLE');
@@ -287,7 +287,7 @@ describe('Điểm & cột mốc (V2)', () => {
     expect(d.currentRun!.finalEligible).toBe(true);
   });
 
-  it('MILESTONE-ACCOUNT: quà mốc chỉ nhận 1 lần / tài khoản; lượt 2 chơi lại 24 minigame với puzzle mới, vẫn đủ điều kiện kho quà riêng', async () => {
+  it('MILESTONE-ACCOUNT: quà mốc chỉ nhận 1 lần / tài khoản; lượt 2 chơi lại 8 màn với puzzle mới, vẫn đủ điều kiện kho quà riêng', async () => {
     const u = await makeUser();
     const r1 = await startRun(u, NOW);
     await completeLevels(u, r1.runId, 8, NOW);
@@ -306,7 +306,7 @@ describe('Điểm & cột mốc (V2)', () => {
     expect(await prisma.rewardGrant.count({ where: { userId: u.id, sourceType: 'MILESTONE', runId: r2.runId } })).toBe(0);
     const p1 = await prisma.puzzleInstance.findMany({ where: { runId: r1.runId }, select: { seedInternal: true } });
     const p2 = await prisma.puzzleInstance.findMany({ where: { runId: r2.runId }, select: { seedInternal: true } });
-    expect(p2).toHaveLength(24);
+    expect(p2).toHaveLength(8);
     expect(p2.some((p) => p1.some((q) => q.seedInternal === p.seedInternal))).toBe(false);
     d = await getDashboard(u, NOW);
     expect(d.currentRun!.finalEligible).toBe(true);
@@ -338,7 +338,7 @@ describe('CAPTCHA có điều kiện (V2 §5)', () => {
       await solveCaptcha(sid, 'mock-pass', null, NOW);
       const r = await submitChallenge(u, run.runId, 1, 1, sol, NOW, await sess());
       expect(r.solved).toBe(true);
-      expect(r.pointsAwarded).toBe(10);
+      expect(r.pointsAwarded).toBe(30);
       // CAPTCHA không đổi trạng thái tham gia (không loại người chơi)
       const cu = await prisma.campaignUser.findUniqueOrThrow({ where: { campaignId_userId: { campaignId, userId: u.id } } });
       expect(cu.status).toBe('ACTIVE');
@@ -346,5 +346,40 @@ describe('CAPTCHA có điều kiện (V2 §5)', () => {
       process.env.CAPTCHA_PROVIDER = 'none';
       resetEnvCache();
     }
+  });
+});
+
+describe('Lượt chơi tạo trước v4 (3 minigame/màn)', () => {
+  it('Tiến độ/điểm minigame 2–3 cũ bị bỏ qua: không cộng điểm thừa, không mở kho quà sớm; chơi tiếp đúng thứ tự', async () => {
+    const u = await makeUser();
+    const r = await startRun(u, NOW);
+    await solveChallenge(u, r.runId, 1, 1, NOW);
+    // Mô phỏng dữ liệu cũ: màn 1–3 đủ 3 minigame (+10 mỗi minigame)
+    const legacy = [[1, 2], [1, 3], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3]] as const;
+    for (const [level, stage] of legacy) {
+      const pz = await prisma.puzzleInstance.create({ data: { runId: r.runId, level, stage, engine: 'grid', variant: 'latin', size: 3, publicJson: { size: 3, variant: 'latin', givens: [] }, solutionJson: [], rulesVersion: 'quest-v2', difficultyVersion: 'old', seedInternal: `legacy-${level}-${stage}`, metricsJson: {}, generatorSource: 'test' } });
+      await prisma.challengeProgress.create({ data: { runId: r.runId, level, stage, engine: 'grid', puzzleInstanceId: pz.id, startedAt: NOW, status: 'COMPLETED', completedAt: NOW, solveMs: 1000 } });
+      const c = await getCampaign();
+      await prisma.pointEvent.create({ data: { campaignId: c.id, userId: u.id, runId: r.runId, sourceType: 'CHALLENGE_COMPLETE', sourceKey: `${r.runId}:${level}:${stage}`, points: 10 } });
+    }
+    const map = await getRunMap(u, r.runId);
+    expect(map.challengesCompleted).toBe(3); // màn 1, 2, 3 (chỉ minigame 1)
+    expect(map.score).toBe(90);
+    expect(map.next).toEqual({ level: 4, stage: 1 });
+    const d = await getDashboard(u, NOW);
+    expect(d.currentRun!.score).toBe(90);
+    expect(await code(claimFinal(u, r.runId, NOW))).toBe('FINAL_NOT_ELIGIBLE');
+    // Màn 4 đang chơi dở từ bản cũ bằng loại minigame khác cấu hình mới (Sudoku mini thay vì Tô ô hình)
+    // → chơi/chấm theo puzzle đã phát, giải xong được +30 → 120 điểm
+    const g = getEngine('grid').generate({ engine: 'grid', variant: 'latin', size: 3, params: { givenRatio: 0.5 } }, 'legacy-seed-4');
+    const pz4 = await prisma.puzzleInstance.create({ data: { runId: r.runId, level: 4, stage: 1, engine: 'grid', variant: 'latin', size: 3, publicJson: g.publicData as object, solutionJson: g.solution, rulesVersion: 'quest-v2', difficultyVersion: 'old', seedInternal: 'legacy-seed-4', metricsJson: {}, generatorSource: 'test' } });
+    await prisma.challengeProgress.create({ data: { runId: r.runId, level: 4, stage: 1, engine: 'grid', puzzleInstanceId: pz4.id, startedAt: NOW } });
+    const view = (await startChallenge(u, r.runId, 4, 1, NOW, null)) as ChallengeView;
+    expect(view.engine).toBe('grid');
+    expect(view.variant).toBe('latin');
+    const res = await solveChallenge(u, r.runId, 4, 1, NOW);
+    expect(res.solved).toBe(true);
+    expect(res.run!.score).toBe(120);
+    expect(res.run!.challengesCompleted).toBe(4);
   });
 });

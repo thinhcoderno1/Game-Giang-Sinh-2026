@@ -3,6 +3,15 @@
 Lần chạy: **16/12/2026**, máy dev Windows 11, Node 24, PostgreSQL 17 nhúng (cổng 54329), Chromium (Playwright).
 Mọi số liệu dưới đây là **kết quả chạy thật trong lần này**. Mục nào chưa chạy ghi **NOT RUN**, kèm lý do.
 
+## 0d. Mỗi màn 1 minigame — 17/12/2026
+| Lệnh | Kết quả |
+|---|---|
+| `pnpm lint`, `pnpm typecheck` | PASS |
+| `pnpm test` | **263/263 PASS** (15 file) — gồm test mới: lượt tạo trước thay đổi (điểm minigame 2–3 cũ bị bỏ qua, minigame dở khác loại vẫn chấm đúng), thứ tự màn, 30 điểm/màn, mốc sau màn 1/3/5/6, referral 3 màn |
+| `pnpm exec playwright test` (dev server) | **43 passed, 8 skipped** (4,7 phút; skip giống các lần trước) |
+| `pnpm build` | PASS |
+| Migration `20261217180000_one_game_per_level` | Áp thành công trên dato_test, dato_dev, dato_real |
+
 ## 0c. Quà v3 + mã voucher — 17/12/2026
 | Kiểm tra | Kết quả |
 |---|---|

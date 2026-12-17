@@ -13,7 +13,7 @@ const font = Be_Vietnam_Pro({ subsets: ['latin', 'vietnamese'], weight: ['400', 
 const mono = JetBrains_Mono({ subsets: ['latin', 'vietnamese'], weight: ['500', '700'], variable: '--font-jetbrains', display: 'swap' });
 
 const DESCRIPTION =
-  'Sự kiện Giáng sinh 2026 của InterData: cùng DATO vượt 8 màn với 24 thử thách logic, mở kho quà với cơ hội nhận VPS/Cloud FREE 3 tháng và voucher giảm đến 88% (số lượng giới hạn, có điều kiện).';
+  'Sự kiện Giáng sinh 2026 của InterData: cùng DATO vượt 8 màn chơi logic, mở kho quà với cơ hội nhận VPS/Cloud FREE 3 tháng và voucher giảm đến 88% (số lượng giới hạn, có điều kiện).';
 
 export async function generateMetadata(): Promise<Metadata> {
   const env = getEnv();

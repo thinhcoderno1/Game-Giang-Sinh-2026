@@ -18,7 +18,7 @@ const DIFF_CLASS: Record<string, string> = { 'Dễ': 'is-d1', 'Trung bình': 'is
 
 export interface MapProps {
   levels: LevelSummary[];
-  /** minigame tiếp theo của lượt (null khi chưa có lượt hoặc đã xong 24/24) */
+  /** minigame tiếp theo của lượt (null khi chưa có lượt hoặc đã xong 8/8) */
   next: { level: number; stage: number } | null;
   hasRun: boolean;
   finalEligible: boolean;
@@ -80,7 +80,7 @@ export function JourneyMap({ levels, next, hasRun, finalEligible, runId, onOpenL
           const locked = !hasRun || l.status === 'LOCKED';
           const state = l.status === 'COMPLETED' ? 'is-done' : isCurrent && hasRun ? 'is-current' : locked ? 'is-locked' : 'is-open';
           const reason = !hasRun ? (l.level === 1 ? 'Bắt đầu lượt chơi để mở' : `Hoàn thành màn ${l.level - 1} để mở`) : l.status === 'LOCKED' ? `Hoàn thành màn ${l.level - 1} để mở` : null;
-          const statusText = l.status === 'COMPLETED' ? 'đã hoàn thành' : reason ? `đang khóa — ${reason}` : `${l.completed}/${POINTS.challengesPerLevel} minigame`;
+          const statusText = l.status === 'COMPLETED' ? 'đã hoàn thành' : reason ? `đang khóa — ${reason}` : 'sẵn sàng';
           return (
             <li key={l.level} className="contents">
               <button
@@ -117,7 +117,7 @@ export function JourneyMap({ levels, next, hasRun, finalEligible, runId, onOpenL
                     </>
                   ) : (
                     <>
-                      <Clock size={11} aria-hidden /> {l.targetMinutes[0]}–{l.targetMinutes[1]} phút · {l.completed}/{POINTS.challengesPerLevel}
+                      <Clock size={11} aria-hidden /> {l.targetMinutes[0]}–{l.targetMinutes[1]} phút
                     </>
                   )}
                 </span>
@@ -139,10 +139,10 @@ export function JourneyMap({ levels, next, hasRun, finalEligible, runId, onOpenL
           <span className="g-vault-label">Kho quà cuối · Đã mở khóa</span>
         </Link>
       ) : (
-        <div className="g-vault" style={{ left: `${vault.x}%`, top: vault.y }} role="img" aria-label={`Kho quà cuối — cần ${POINTS.finalThreshold} điểm và ${POINTS.totalChallenges}/${POINTS.totalChallenges} minigame`}>
+        <div className="g-vault" style={{ left: `${vault.x}%`, top: vault.y }} role="img" aria-label={`Kho quà cuối — cần ${POINTS.finalThreshold} điểm và ${POINTS.totalChallenges}/${POINTS.totalChallenges} màn`}>
           <Vault size={30} aria-hidden />
           <span className="g-vault-label">
-            Kho quà cuối · cần {POINTS.finalThreshold} điểm & {POINTS.totalChallenges}/{POINTS.totalChallenges}
+            Kho quà cuối · cần {POINTS.finalThreshold} điểm & {POINTS.totalChallenges}/{POINTS.totalChallenges} màn
           </span>
         </div>
       )}
@@ -150,7 +150,7 @@ export function JourneyMap({ levels, next, hasRun, finalEligible, runId, onOpenL
   );
 }
 
-/** Bảng chi tiết một màn (bottom sheet trên mobile): 3 minigame với trạng thái, luật rút gọn, thời gian tốt nhất */
+/** Bảng chi tiết một màn (bottom sheet trên mobile): minigame của màn với trạng thái, luật rút gọn, thời gian tốt nhất */
 export function LevelSheet({ level, runId, canPlay, blockedReason, onClose }: { level: LevelSummary; runId: string | null; canPlay: boolean; blockedReason: string | null; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const closeFn = useRef(onClose);
@@ -177,7 +177,7 @@ export function LevelSheet({ level, runId, canPlay, blockedReason, onClose }: { 
     if (c.status === 'LOCKED')
       return (
         <span className="flex items-center gap-1 text-xs text-fog">
-          <Lock size={12} aria-hidden /> {levelLocked ? `Hoàn thành màn ${level.level - 1} để mở` : `Hoàn thành minigame ${c.stage - 1} trước`}
+          <Lock size={12} aria-hidden /> {levelLocked ? `Hoàn thành màn ${level.level - 1} để mở` : `Hoàn thành màn ${level.level - 1} trước`}
         </span>
       );
     if (c.status === 'COMPLETED')
@@ -212,11 +212,11 @@ export function LevelSheet({ level, runId, canPlay, blockedReason, onClose }: { 
         </div>
         <p className="mt-2 text-sm text-mist">{level.story}</p>
         <p className="mt-1 text-xs text-fog">
-          Thời gian tham khảo: {level.targetMinutes[0]}–{level.targetMinutes[1]} phút · {level.completed}/{POINTS.challengesPerLevel} minigame
+          Thời gian tham khảo: {level.targetMinutes[0]}–{level.targetMinutes[1]} phút
         </p>
         {levelLocked && runId && (
           <p className="mt-3 flex items-center gap-2 rounded-xl border border-night-500 bg-night-950 p-3 text-sm">
-            <Lock size={16} className="text-fog" aria-hidden /> Hoàn thành đủ {POINTS.challengesPerLevel} minigame của màn {level.level - 1} để mở màn này.
+            <Lock size={16} className="text-fog" aria-hidden /> Hoàn thành màn {level.level - 1} để mở màn này.
           </p>
         )}
         <ol className="mt-4 space-y-2">

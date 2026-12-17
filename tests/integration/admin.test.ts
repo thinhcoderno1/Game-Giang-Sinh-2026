@@ -340,7 +340,7 @@ describe('Admin V2: thống kê minigame, tín hiệu rủi ro, kết luận h�
     return inviter;
   }
 
-  it('tổng quan / chi tiết người chơi / lượt chơi / export dùng challenge_progress (điểm = 10 × minigame)', async () => {
+  it('tổng quan / chi tiết người chơi / lượt chơi / export dùng challenge_progress (v4: điểm = 30 × màn)', async () => {
     const owner = await makeAdmin('OWNER');
     const u = await makeUser();
     await participant(campaignId, u.id);
@@ -349,42 +349,41 @@ describe('Admin V2: thống kê minigame, tín hiệu rủi ro, kết luận h�
       u.id,
       [
         { level: 1, stage: 1, solveMs: 30_000 },
-        { level: 1, stage: 2, solveMs: 40_000 },
-        { level: 1, stage: 3, solveMs: 50_000 },
         { level: 2, stage: 1, solveMs: 60_000 },
       ],
-      [{ level: 2, stage: 2 }],
+      [{ level: 3, stage: 1 }],
     );
 
     const o = await getOverview(owner);
     expect(o).not.toHaveProperty('checkinsByDay');
     expect(o.levelFunnel).toEqual([
-      { level: 1, started: 1, completed: 1, completionRate: 1, medianSolveSec: 40 },
-      { level: 2, started: 1, completed: 0, completionRate: 0, medianSolveSec: 60 },
+      { level: 1, started: 1, completed: 1, completionRate: 1, medianSolveSec: 30 },
+      { level: 2, started: 1, completed: 1, completionRate: 1, medianSolveSec: 60 },
+      { level: 3, started: 1, completed: 0, completionRate: 0, medianSolveSec: null },
     ]);
-    expect(o.challengesCompleted).toBe(4);
-    expect(o.challengeFunnel.find((s) => s.level === 2 && s.stage === 2)).toMatchObject({ started: 1, completed: 0, medianSolveSec: null });
+    expect(o.challengesCompleted).toBe(2);
+    expect(o.challengeFunnel.find((s) => s.level === 3 && s.stage === 1)).toMatchObject({ started: 1, completed: 0, medianSolveSec: null });
 
     const p = await getPlayer(owner, u.id);
     expect(p).not.toHaveProperty('checkins');
     expect(p.runs).toHaveLength(1);
-    expect(p.runs[0]).toMatchObject({ id: runId, challengesCompleted: 4, levelsCompleted: 1, score: 40 });
+    expect(p.runs[0]).toMatchObject({ id: runId, challengesCompleted: 2, levelsCompleted: 2, score: 60 });
     expect(p.user.emailVerified).toBe(true);
     expect(p.user.hasPassword).toBe(false);
     expect(p.user.account).toBe(u.email);
     expect(p.participant.riskScore).toBe(0);
 
     const runs = await listRuns(owner, {});
-    expect(runs.rows[0]).toMatchObject({ challengesCompleted: 4, levelsCompleted: 1, score: 40 });
+    expect(runs.rows[0]).toMatchObject({ challengesCompleted: 2, levelsCompleted: 2, score: 60 });
 
     const players = await listPlayers(owner, {});
-    expect(players.rows[0]).toMatchObject({ challengesCompleted: 4, riskScore: 0, runs: 1 });
+    expect(players.rows[0]).toMatchObject({ challengesCompleted: 2, riskScore: 0, runs: 1 });
 
     const ex = await exportData(owner, 'challenges', {});
     expect(ex.headers).toEqual(['level', 'stage', 'engines', 'started', 'completed', 'completion_rate', 'median_solve_ms']);
-    expect(ex.rows).toHaveLength(5);
+    expect(ex.rows).toHaveLength(3);
     expect(ex.rows[0]).toEqual([1, 1, 'circuit', 1, 1, 1, 30_000]);
-    expect(ex.rows[4]).toEqual([2, 2, 'circuit', 1, 0, 0, null]);
+    expect(ex.rows[2]).toEqual([3, 1, 'circuit', 1, 0, 0, null]);
     expect(await code(exportData(owner, 'checkins' as never, {}))).toBe('NOT_FOUND');
   });
 

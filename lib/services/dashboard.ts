@@ -12,7 +12,7 @@ import { reconcileInviter } from './referrals';
 /**
  * Bảng điều khiển sau đăng nhập (V2). Không còn điểm danh.
  * Mốc quà: nhận MỘT LẦN cho mỗi tài khoản trong toàn chương trình (theo bản ghi reward_grants MILESTONE).
- * Kho quà cuối: mỗi lượt đủ 240 điểm + 24 minigame được mở một lần.
+ * Kho quà cuối: mỗi lượt đủ 240 điểm + đủ 8 màn được mở một lần.
  * Đọc dashboard KHÔNG tiêu lượt chơi.
  */
 export interface Dashboard {

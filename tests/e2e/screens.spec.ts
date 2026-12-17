@@ -23,7 +23,7 @@ test('chụp màn hình các trang chính', async ({ page }, info) => {
   await page.getByRole('dialog').waitFor();
   await shot('challenge-1-1-done');
   // Các engine khác ở màn khó (dev skipTo đi qua service thật)
-  for (const [lv, st] of [[2, 1], [4, 2], [7, 3], [8, 3]] as const) {
+  for (const [lv, st] of [[2, 1], [4, 1], [7, 1], [8, 1]] as const) {
     await devTool(page, { action: 'skipTo', level: lv, stage: st });
     const runId = ((await (await page.request.get('/api/game/dashboard')).json()) as { data: { currentRun: { runId: string } } }).data.currentRun.runId;
     await page.goto(`/game/${runId}/${lv}/${st}`);

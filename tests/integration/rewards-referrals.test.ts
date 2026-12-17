@@ -6,6 +6,7 @@ import { ensureParticipant } from '@/lib/services/participants';
 import { startRun } from '@/lib/services/runs';
 import { getCampaign } from '@/lib/campaign/service';
 import { withTx } from '@/lib/server/tx';
+import { POINTS, REFERRAL } from '@/lib/campaign/definition';
 import { completeChallenges, completeLevels, makeEligibleRunFixture, makeUser, resetDb, setupCampaign, vn } from './helpers';
 
 const code = async (p: Promise<unknown>) => {
@@ -33,7 +34,7 @@ const stock = async (c: string) => (await prisma.rewardInventory.findFirstOrThro
 describe('Quà cuối', () => {
   it('PRIZE-01: chưa đủ 240 điểm / thiếu minigame → không phát quà', async () => {
     const u = await makeUser();
-    const runId = await makeEligibleRunFixture(campaignId, u.id, 23); // 230 điểm, thiếu 1 minigame
+    const runId = await makeEligibleRunFixture(campaignId, u.id, 7); // 210 điểm, thiếu 1 màn
     expect(await code(claimFinal(u, runId, NOW))).toBe('FINAL_NOT_ELIGIBLE');
     expect(await prisma.rewardGrant.count({ where: { sourceType: 'FINAL' } })).toBe(0);
   });
@@ -99,7 +100,7 @@ describe('Quà cuối', () => {
     const run1 = await makeEligibleRunFixture(campaignId, u.id);
     const r1 = await claimFinal(u, run1, NOW, () => 0);
     expect(r1.reward.code).toBe('FREE_CLOUD_PLATINUM');
-    const run2 = await makeEligibleRunFixture(campaignId, u.id, 24, 2);
+    const run2 = await makeEligibleRunFixture(campaignId, u.id, POINTS.totalChallenges, 2);
     const r2 = await claimFinal(u, run2, NOW, () => 0); // r1=0 lẽ ra là FREE → bị loại
     expect(r2.reward.code.startsWith('FREE_')).toBe(false);
     expect(await prisma.freeRewardClaim.count({ where: { userId: u.id } })).toBe(1);
@@ -163,7 +164,7 @@ describe('Đổi quà', () => {
   it('REDEEM-02: 2 quà cùng một đơn → chỉ một quyền lợi; quà mốc dùng mã trực tiếp, không qua hàng đợi', async () => {
     const u = await makeUser();
     const r = await startRun(u, NOW);
-    await completeChallenges(u, r.runId, 9, NOW); // 90 điểm → 2 quà mốc (voucher mã chung)
+    await completeChallenges(u, r.runId, 3, NOW); // 90 điểm → 2 quà mốc (voucher mã chung)
     const milestones = await prisma.rewardGrant.findMany({ where: { userId: u.id } });
     expect(milestones).toHaveLength(2);
     expect(await code(requestRedemption(u, milestones[0]!.id, { orderRef: 'ORD-0' }, NOW))).toBe('REWARD_NOT_REDEEMABLE');
@@ -195,7 +196,7 @@ describe('Referral', () => {
   async function qualify(invitee: Awaited<ReturnType<typeof makeUser>>) {
     const now = vn('2026-12-20 10:00');
     const r = await startRun(invitee, now);
-    await completeLevels(invitee, r.runId, 1, now); // ĐỦ 3 minigame của màn 1
+    await completeLevels(invitee, r.runId, REFERRAL.qualifyingLevels, now); // đủ 3 màn đầu (v4)
   }
 
   it('REF-01/02: 9 → 0 lượt; 10 → 1; 20 → 2 (không trùng)', async () => {
@@ -223,7 +224,7 @@ describe('Referral', () => {
       // 10 người mỗi 2 giờ — dưới ngưỡng tốc độ 20/giờ
       const now = vn(`2026-12-20 ${String(8 + Math.floor(i / 10) * 2).padStart(2, '0')}:${String(i % 10).padStart(2, '0')}`);
       const r = await startRun(invitees[i]!, now);
-      await completeLevels(invitees[i]!, r.runId, 1, now);
+      await completeLevels(invitees[i]!, r.runId, REFERRAL.qualifyingLevels, now);
     }
     expect(await prisma.referral.count({ where: { inviterId: inviter.id, status: 'QUALIFIED' } })).toBe(30);
     await Promise.all(Array.from({ length: 5 }, () => withTx((tx) => grantExtraRuns(tx, campaignId, inviter.id))));
@@ -271,7 +272,7 @@ describe('Referral', () => {
     for (let i = 0; i < 9; i++) await qualify(invitees[i]!);
     const last = invitees[9]!;
     const r = await startRun(last, vn('2026-12-20 10:00'));
-    await completeLevels(last, r.runId, 1, vn('2026-12-20 10:00'));
+    await completeLevels(last, r.runId, REFERRAL.qualifyingLevels, vn('2026-12-20 10:00'));
     await Promise.all(Array.from({ length: 8 }, () => tryQualifyReferralForInvitee(last.id, vn('2026-12-20 10:01'))));
     await Promise.all(Array.from({ length: 5 }, () => withTx((tx) => grantExtraRuns(tx, campaignId, inviter.id))));
     expect(await prisma.runGrant.count({ where: { userId: inviter.id, source: 'REFERRAL' } })).toBe(1);
@@ -291,7 +292,7 @@ describe('Referral', () => {
     expect(await prisma.referral.count({ where: { inviterId: a.id, status: 'QUALIFIED' } })).toBe(0);
   });
 
-  it('REF-V2-01: người được mời mới xong 2/3 minigame màn 1 → CHƯA tính; xong đủ 3 → tính', async () => {
+  it('REF-V4-01: người được mời mới xong 2/3 màn đầu → CHƯA tính; xong đủ 3 màn → tính', async () => {
     const { code: refCode } = await inviterWithCode();
     const invitee = await newInvitee(refCode, vn('2026-12-19 10:00'));
     const now = vn('2026-12-20 10:00');

@@ -45,17 +45,18 @@ describe('Chấm điểm rủi ro — không bao giờ rà soát chỉ vì chung
   });
 });
 
-describe('Điểm V2', () => {
-  it('10 điểm/minigame, tối đa 240', () => {
+describe('Điểm v4 (1 minigame/màn)', () => {
+  it('30 điểm/màn, tối đa 240', () => {
     expect(runScore(0)).toBe(0);
-    expect(runScore(3)).toBe(30);
-    expect(runScore(24)).toBe(240);
+    expect(runScore(1)).toBe(30);
+    expect(runScore(3)).toBe(90);
+    expect(runScore(8)).toBe(240);
     expect(runScore(99)).toBe(240);
   });
-  it('Kho quà cuối cần 240 điểm VÀ đủ 24 minigame', () => {
-    expect(isFinalEligible(240, 24)).toBe(true);
-    expect(isFinalEligible(230, 23)).toBe(false);
-    expect(isFinalEligible(240, 23)).toBe(false);
+  it('Kho quà cuối cần 240 điểm VÀ đủ 8 màn', () => {
+    expect(isFinalEligible(240, 8)).toBe(true);
+    expect(isFinalEligible(210, 7)).toBe(false);
+    expect(isFinalEligible(240, 7)).toBe(false);
   });
   it('Mốc 30/90/150/180 (không gồm mốc kho quà cuối)', () => {
     expect(reachedRewardMilestones(29).map((m) => m.points)).toEqual([]);
@@ -65,16 +66,27 @@ describe('Điểm V2', () => {
   });
 });
 
-describe('Thứ tự minigame', () => {
-  it('Chỉ minigame đầu tiên chưa xong được mở; còn lại khóa', () => {
+describe('Thứ tự màn', () => {
+  it('Chỉ màn đầu tiên chưa xong được mở; còn lại khóa', () => {
     const st = computeStatuses([
       { level: 1, stage: 1, status: 'COMPLETED', solveMs: 1000 },
-      { level: 1, stage: 2, status: 'IN_PROGRESS', solveMs: null },
+      { level: 2, stage: 1, status: 'IN_PROGRESS', solveMs: null },
     ]);
+    expect(st.size).toBe(8);
     expect(st.get(0)!.status).toBe('COMPLETED');
     expect(st.get(1)!.status).toBe('IN_PROGRESS');
     expect(st.get(2)!.status).toBe('LOCKED');
-    expect(st.get(23)!.status).toBe('LOCKED');
+    expect(st.get(7)!.status).toBe('LOCKED');
     expect(computeStatuses([]).get(0)!.status).toBe('AVAILABLE');
+  });
+  it('Tiến độ minigame 2–3 của lượt cũ (trước v4) không làm lệch thứ tự màn', () => {
+    const st = computeStatuses([
+      { level: 1, stage: 1, status: 'COMPLETED', solveMs: 1000 },
+      { level: 1, stage: 2, status: 'COMPLETED', solveMs: 1000 },
+      { level: 1, stage: 3, status: 'IN_PROGRESS', solveMs: null },
+    ]);
+    expect(st.get(0)!.status).toBe('COMPLETED');
+    expect(st.get(1)!.status).toBe('AVAILABLE'); // màn 2 mở, không bị "COMPLETED" giả từ minigame 1.2
+    expect(st.get(2)!.status).toBe('LOCKED');
   });
 });

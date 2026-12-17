@@ -64,7 +64,7 @@ describe('Mã chung (giảm ≤50%)', () => {
     await setSharedCode(op, 'MILESTONE_VPS_20', 'MOC30-VPS20', 'mã mốc 30');
     const u = await makeUser({ emailVerified: false });
     const r = await startRun(u, NOW);
-    await completeChallenges(u, r.runId, 3, NOW);
+    await completeChallenges(u, r.runId, 1, NOW); // màn 1 = 30 điểm
     const [m] = await listRewards(u, NOW);
     expect(m).toMatchObject({ code: 'MILESTONE_VPS_20', codeStatus: 'LOCKED', voucherCode: null });
     const verified = await prisma.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date() } });

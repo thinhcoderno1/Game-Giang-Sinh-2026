@@ -50,7 +50,7 @@ export async function solveChallenge(user: User, runId: string, level: number, s
   return submitChallenge(user, runId, level, stage, puzzle.solutionJson as number[], now, null);
 }
 
-/** Hoàn thành tuần tự các màn 1..upToLevel (đủ 3 minigame mỗi màn) */
+/** Hoàn thành tuần tự các màn 1..upToLevel (mọi minigame của mỗi màn) */
 export async function completeLevels(user: User, runId: string, upToLevel: number, now: Date) {
   let last: Awaited<ReturnType<typeof solveChallenge>> | null = null;
   for (const l of LEVELS.filter((x) => x.level <= upToLevel)) {
@@ -74,8 +74,8 @@ export async function completeChallenges(user: User, runId: string, n: number, n
 }
 
 /**
- * Fixture nhanh: tạo một lượt đủ điều kiện quà cuối (240 điểm, 24 minigame) bằng cách ghi trực tiếp ledger
- * (chỉ dùng cho test claim/concurrency). `challenges` < 24 để tạo lượt CHƯA đủ điều kiện.
+ * Fixture nhanh: tạo một lượt đủ điều kiện quà cuối (240 điểm, 8 màn) bằng cách ghi trực tiếp ledger
+ * (chỉ dùng cho test claim/concurrency). `challenges` < 8 để tạo lượt CHƯA đủ điều kiện.
  */
 export async function makeEligibleRunFixture(campaignId: string, userId: string, challenges: number = POINTS.totalChallenges, runNumber = 1): Promise<string> {
   // Lượt 1 = lượt mặc định (batch 0); lượt sau = lượt thưởng referral (batch 1, 2, …)

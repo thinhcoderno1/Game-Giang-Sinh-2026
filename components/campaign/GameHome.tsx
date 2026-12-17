@@ -12,7 +12,7 @@ import { Onboarding } from './Onboarding';
 import { StartRunButton } from './StartRunButton';
 import { VerifyNotice } from './VerifyNotice';
 
-/** Bản đồ xem trước khi chưa có lượt chơi — mọi minigame khóa, dữ liệu lấy từ definition.ts */
+/** Bản đồ xem trước khi chưa có lượt chơi — mọi màn khóa, dữ liệu lấy từ definition.ts */
 function previewLevels(): LevelSummary[] {
   return LEVELS.map((l) => ({
     level: l.level,
@@ -28,7 +28,7 @@ function previewLevels(): LevelSummary[] {
 
 const RUN_STATUS_VI: Record<string, string> = {
   FINAL_CLAIMED: 'Đã mở kho quà',
-  ALL_LEVELS_COMPLETED: `Đã xong ${POINTS.totalChallenges} minigame`,
+  ALL_LEVELS_COMPLETED: `Đã xong ${POINTS.totalChallenges} màn`,
   FINAL_ELIGIBLE: 'Đủ điều kiện mở kho quà',
   EXPIRED: 'Hết hạn',
   ACTIVE: 'Đang chơi',
@@ -92,19 +92,19 @@ export function GameHome({ d }: { d: Dashboard }) {
                 Màn {nextLevel.level}: {nextLevel.name}
               </h1>
               <p className="mt-0.5 text-sm text-mist">
-                Tiếp theo: minigame {nextChallenge.stage}/{POINTS.challengesPerLevel} · {nextChallenge.name}
+                Tiếp theo: {nextChallenge.name}
               </p>
             </>
           ) : run && run.finalEligible ? (
             <>
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
-                Bạn đã hoàn thành {POINTS.totalChallenges}/{POINTS.totalChallenges} minigame!
+                Bạn đã hoàn thành {POINTS.totalChallenges}/{POINTS.totalChallenges} màn!
               </h1>
               <p className="mt-0.5 text-sm text-mist">Kho quà cuối của lượt này đã mở khóa.</p>
             </>
           ) : run ? (
             <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
-              Lượt #{run.runNumber}: {run.challengesCompleted}/{POINTS.totalChallenges} minigame
+              Lượt #{run.runNumber}: {run.challengesCompleted}/{POINTS.totalChallenges} màn
             </h1>
           ) : !d.status.accepting && d.runs.used === 0 ? (
             <>
@@ -125,7 +125,7 @@ export function GameHome({ d }: { d: Dashboard }) {
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
                 Bạn đã dùng hết lượt chơi
               </h1>
-              <p className="mt-0.5 text-sm text-mist">{REFERRAL.message} — mỗi lượt mới là bộ thử thách hoàn toàn mới.</p>
+              <p className="mt-0.5 text-sm text-mist">{REFERRAL.message} — mỗi lượt mới là bộ đề hoàn toàn mới.</p>
             </>
           )}
         </div>
@@ -187,7 +187,7 @@ export function GameHome({ d }: { d: Dashboard }) {
                 <p className="text-xs text-mist">
                   {run?.finalEligible
                     ? 'Đã mở khóa cho lượt này — mỗi lượt đủ điều kiện nhận 1 phần quà.'
-                    : `Cần ${POINTS.finalThreshold} điểm và đủ ${POINTS.totalChallenges}/${POINTS.totalChallenges} minigame trong cùng một lượt.`}
+                    : `Cần ${POINTS.finalThreshold} điểm và đủ ${POINTS.totalChallenges}/${POINTS.totalChallenges} màn trong cùng một lượt.`}
                 </p>
               </div>
             </div>
@@ -253,14 +253,14 @@ export function GameHome({ d }: { d: Dashboard }) {
             </summary>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-mist">
               <li>
-                {LEVELS.length} màn × {POINTS.challengesPerLevel} minigame. Chơi theo thứ tự; màn sau mở khi xong cả {POINTS.challengesPerLevel} minigame của màn trước.
+                {LEVELS.length} màn, mỗi màn 1 minigame. Chơi theo thứ tự; màn sau mở khi xong màn trước.
               </li>
               <li>
-                Mỗi minigame hoàn thành +{POINTS.challengeComplete} điểm (tối đa {POINTS.maxPerRun} điểm/lượt). Máy chủ chấm kết quả.
+                Mỗi màn hoàn thành +{POINTS.challengeComplete} điểm (tối đa {POINTS.maxPerRun} điểm/lượt). Máy chủ chấm kết quả.
               </li>
-              <li>Không giới hạn thời gian, chơi lại minigame không tốn lượt, tiến độ tự lưu.</li>
+              <li>Không giới hạn thời gian, chơi lại màn không tốn lượt, tiến độ tự lưu.</li>
               <li>
-                Đủ {POINTS.finalThreshold} điểm và {POINTS.totalChallenges}/{POINTS.totalChallenges} minigame → mở kho quà cuối (1 phần quà/lượt).
+                Đủ {POINTS.finalThreshold} điểm và {POINTS.totalChallenges}/{POINTS.totalChallenges} màn → mở kho quà cuối (1 phần quà/lượt).
               </li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">

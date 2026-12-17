@@ -236,7 +236,7 @@ test('Nhận quà cấp vào Portal: bắt buộc email Portal, trạng thái "C
   // Lượt đủ 240 điểm → dev forcedClaim đi qua claimFinal thật → trúng "VPS Gold FREE 3 tháng" (cấp vào Portal)
   await devTool(page, { action: 'eligibleRun' });
   const runId = ((await (await page.request.get('/api/game/dashboard')).json()) as { data: { currentRun: { runId: string } } }).data.currentRun.runId;
-  // Giải tức thì 24 minigame → điểm rủi ro cao → hệ thống hỏi CAPTCHA (đúng thiết kế): qua CAPTCHA giả lập như khi tích ô "Tôi không phải máy"
+  // Giải tức thì 8 màn → điểm rủi ro cao → hệ thống hỏi CAPTCHA (đúng thiết kế): qua CAPTCHA giả lập như khi tích ô "Tôi không phải máy"
   const csrf = (await page.context().cookies()).find((c) => c.name === 'dq_csrf')?.value ?? '';
   const cap = await page.request.post('/api/captcha', { data: { token: 'mock-pass' }, headers: { 'x-csrf-token': csrf, origin: new URL(page.url()).origin } });
   expect(cap.ok(), await cap.text()).toBeTruthy();

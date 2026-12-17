@@ -2,7 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/db';
 import { devToolsEnabled, getEnv } from '@/lib/env';
 import { bootstrapCampaign } from '@/lib/campaign/bootstrap';
-import { CONFIG_VERSION, LEVELS, POINTS, TOTAL_WEIGHT_BP } from '@/lib/campaign/definition';
+import { CONFIG_VERSION, LEVELS, POINTS, REFERRAL, TOTAL_WEIGHT_BP } from '@/lib/campaign/definition';
 import { getCampaign } from '@/lib/campaign/service';
 import type { User } from '@/lib/generated/prisma/client';
 import { randomToken } from '@/lib/security/crypto';
@@ -73,7 +73,7 @@ async function devSolve(user: User, runId: string, level: number, stage: number,
 export async function skipTo(user: User, level: number, stage: number, now: Date): Promise<string> {
   assertDevTools();
   const run = await startRun(user, now);
-  const target = (Math.max(1, Math.min(8, level)) - 1) * POINTS.challengesPerLevel + (Math.max(1, Math.min(3, stage)) - 1);
+  const target = (Math.max(1, Math.min(8, level)) - 1) * POINTS.challengesPerLevel + (Math.max(1, Math.min(POINTS.challengesPerLevel, stage)) - 1);
   for (const l of LEVELS) {
     for (const c of l.challenges) {
       if ((l.level - 1) * POINTS.challengesPerLevel + (c.stage - 1) >= target) continue;
@@ -102,10 +102,11 @@ export async function simulateReferrals(inviter: User, count: number, completeLe
       },
     });
     await recordReferralOnLogin(invitee, true, { code: p.referralCode, at: now.getTime() - 1000 }, now);
-    if (completeLevel1) {
-      // Người được mời phải hoàn thành ĐỦ 3 minigame của màn 1 (V2)
+    if (completeLevel1) { // tên tham số giữ nguyên cho tương thích API dev; nay = hoàn thành đủ các màn điều kiện referral
+      // Người được mời phải hoàn thành đủ REFERRAL.qualifyingLevels màn đầu (v4: 3 màn × 1 minigame)
       const run = await startRun(invitee, now);
-      for (let stage = 1; stage <= POINTS.challengesPerLevel; stage++) await devSolve(invitee, run.runId, 1, stage, now);
+      for (let level = 1; level <= REFERRAL.qualifyingLevels; level++)
+        for (let stage = 1; stage <= POINTS.challengesPerLevel; stage++) await devSolve(invitee, run.runId, level, stage, now);
       await tryQualifyReferralForInvitee(invitee.id, now);
     }
   }
@@ -145,7 +146,7 @@ export async function forcedClaim(user: User, runId: string, code: string, now: 
 }
 
 /**
- * Tạo nhanh một lượt đủ điều kiện kho báu (dev): giải đủ 24 minigame qua service thật bằng lời giải đã lưu
+ * Tạo nhanh một lượt đủ điều kiện kho báu (dev): giải đủ 8 màn qua service thật bằng lời giải đã lưu
  * (mốc quà được xét bởi evaluateRun thật). Chỉ dữ liệu thử nghiệm — không có quà thật.
  */
 export async function makeEligibleRun(user: User, now: Date): Promise<string> {

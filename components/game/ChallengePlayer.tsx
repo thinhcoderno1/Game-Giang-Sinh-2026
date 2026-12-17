@@ -228,12 +228,8 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
         <MapIcon size={16} aria-hidden /> Hành trình
       </Link>
       <ChevronRight size={14} aria-hidden className="text-fog" />
-      <span>
-        Màn {level} · {levelDef?.name}
-      </span>
-      <ChevronRight size={14} aria-hidden className="text-fog" />
       <span aria-current="page" className="font-semibold text-snow">
-        Minigame {stage}/{POINTS.challengesPerLevel}
+        Màn {level}/{LEVELS.length} · {levelDef?.name}
       </span>
     </nav>
   );
@@ -372,7 +368,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
             )}
             {completed && !result && (
               <p className="g-feedback g-feedback--ok">
-                <CircleCheck size={18} aria-hidden /> Bạn đã hoàn thành minigame này{view.solveMs !== null ? ` trong ${fmtDuration(view.solveMs)}` : ''}.
+                <CircleCheck size={18} aria-hidden /> Bạn đã hoàn thành màn này{view.solveMs !== null ? ` trong ${fmtDuration(view.solveMs)}` : ''}.
               </p>
             )}
           </div>
@@ -395,7 +391,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
                 </Link>
                 {revisitNext && (
                   <Link href={`/game/${runId}/${revisitNext.level}/${revisitNext.stage}`} className="btn btn-primary flex-1 sm:flex-none">
-                    Minigame tiếp theo <ArrowRight size={18} aria-hidden />
+                    Màn tiếp theo <ArrowRight size={18} aria-hidden />
                   </Link>
                 )}
               </>
@@ -456,7 +452,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
 
       {confirmReset && (
         <ConfirmDialog
-          title="Chơi lại minigame này?"
+          title="Chơi lại màn này?"
           body="Bảng sẽ trở về trạng thái ban đầu (cùng thử thách). Không tốn lượt chơi, không mất điểm đã có."
           confirm="Chơi lại"
           onConfirm={doReset}
@@ -470,7 +466,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
             {!reducedMotion && <Confetti />}
             <div className="relative flex flex-col items-center text-center">
               <Dato kind={result.levelCompleted ? 'love' : 'happy'} pose={result.levelCompleted ? 'hero' : 'happy'} size={112} />
-              <p className="rack-label mt-2">{result.levelCompleted ? `Hoàn thành màn ${level}` : `Minigame ${stage}/${POINTS.challengesPerLevel}`}</p>
+              <p className="rack-label mt-2">{`Hoàn thành màn ${level}/${LEVELS.length}`}</p>
               <h2 id="win-title" className="mt-1 text-2xl font-extrabold sm:text-3xl">
                 {result.levelCompleted ? `${levelDef?.name ?? `Màn ${level}`} đã khôi phục!` : 'Chính xác!'}
               </h2>
@@ -483,7 +479,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
               )}
               {result.run && (
                 <p className="mt-1 text-sm text-mist">
-                  Điểm lượt: <b className="text-snow tabular-nums">{result.run.score}</b>/{POINTS.maxPerRun} · {result.run.challengesCompleted}/{POINTS.totalChallenges} minigame
+                  Điểm lượt: <b className="text-snow tabular-nums">{result.run.score}</b>/{POINTS.maxPerRun} · {result.run.challengesCompleted}/{POINTS.totalChallenges} màn
                 </p>
               )}
               {(result.run?.newMilestones.length ?? 0) > 0 && (
@@ -502,7 +498,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
                   </Link>
                 ) : nextHref ? (
                   <Link href={nextHref} className="btn btn-primary btn-hero" autoFocus>
-                    {result.levelCompleted ? `Sang màn ${result.next!.level}` : 'Minigame tiếp theo'} <ArrowRight size={20} aria-hidden />
+                    {result.levelCompleted ? `Sang màn ${result.next!.level}` : 'Màn tiếp theo'} <ArrowRight size={20} aria-hidden />
                   </Link>
                 ) : null}
                 <Link href="/game" className="btn btn-secondary">

@@ -20,6 +20,7 @@ import { recordReferralOnLogin, tryQualifyReferralForInvitee } from '@/lib/servi
 import { ensureParticipant } from '@/lib/services/participants';
 import { startRun } from '@/lib/services/runs';
 import { getCampaign } from '@/lib/campaign/service';
+import { REFERRAL } from '@/lib/campaign/definition';
 import { completeLevels, makeUser, resetDb, setupCampaign, vn } from './helpers';
 
 const NOW = vn('2026-12-19 10:00');
@@ -345,16 +346,16 @@ describe('Referral với tài khoản Game mới', () => {
     return { u, code: p.referralCode };
   }
 
-  it('đăng ký thủ công qua link mời: PENDING; xong màn 1 nhưng chưa xác minh → vẫn PENDING; xác minh Google → QUALIFIED ngay', async () => {
+  it('đăng ký thủ công qua link mời: PENDING; xong 3 màn đầu nhưng chưa xác minh → vẫn PENDING; xác minh Google → QUALIFIED ngay', async () => {
     const { u: inv, code: ref } = await inviter();
     const at = new Date(NOW.getTime() - 60_000);
     const invitee = await register('duocmoi@example.test');
     await recordReferralOnLogin(invitee, true, { code: ref, at: at.getTime() }, NOW);
     expect((await prisma.referral.findFirstOrThrow({ where: { inviteeId: invitee.id } })).status).toBe('PENDING');
     expect(await prisma.runGrant.count({ where: { userId: inv.id, source: 'REFERRAL' } })).toBe(0);
-    // Chơi được ngay, xong màn 1 — chưa xác minh nên lượt mời CHƯA được tính
+    // Chơi được ngay, xong 3 màn đầu — chưa xác minh nên lượt mời CHƯA được tính
     const run = await startRun(invitee, vn('2026-12-20 10:00'));
-    await completeLevels(invitee, run.runId, 1, vn('2026-12-20 10:00'));
+    await completeLevels(invitee, run.runId, REFERRAL.qualifyingLevels, vn('2026-12-20 10:00'));
     expect((await prisma.referral.findFirstOrThrow({ where: { inviteeId: invitee.id } })).status).toBe('PENDING');
     // Xác minh bằng Google → lượt mời được xét và tính ngay
     await resolveGoogleIdentity(gid(), { linkUserId: invitee.id, returnTo: '/game' }, vn('2026-12-20 10:01'));

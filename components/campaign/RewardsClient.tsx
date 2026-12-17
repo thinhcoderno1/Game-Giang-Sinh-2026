@@ -105,7 +105,7 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: R
         ))}
       </div>
       {list.length === 0 ? (
-        <p className="rack p-6 text-center text-mist">Chưa có quà ở mục này. Hoàn thành minigame để tích điểm và mở các cột mốc quà!</p>
+        <p className="rack p-6 text-center text-mist">Chưa có quà ở mục này. Hoàn thành các màn để tích điểm và mở các cột mốc quà!</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {list.map((r) => {

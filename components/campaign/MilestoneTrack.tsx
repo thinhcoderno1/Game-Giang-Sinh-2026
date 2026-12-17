@@ -16,7 +16,7 @@ function PrizeLabel({ name }: { name: string }) {
 
 /**
  * Thanh điểm lượt 0 → 240 với các mốc. Mốc quà (30/90/150/180) nhận 1 lần / TÀI KHOẢN → "Đã nhận" kể cả ở lượt sau.
- * Mốc cuối (240 + 24/24) mở kho quà của lượt hiện tại.
+ * Mốc cuối (240 + 8/8 màn) mở kho quà của lượt hiện tại.
  */
 export function MilestoneTrack({ milestones, score, done, hasRun }: { milestones: Dashboard['milestones']; score: number; done: number; hasRun: boolean }) {
   const max = POINTS.maxPerRun;
@@ -31,7 +31,7 @@ export function MilestoneTrack({ milestones, score, done, hasRun }: { milestones
         <p className="text-right text-xs text-mist">
           {hasRun ? (
             <>
-              {done}/{POINTS.totalChallenges} minigame
+              {done}/{POINTS.totalChallenges} màn
             </>
           ) : (
             'Chưa bắt đầu lượt'
@@ -49,7 +49,7 @@ export function MilestoneTrack({ milestones, score, done, hasRun }: { milestones
         {milestones.map((m) => {
           const Icon = ICON[m.key as keyof typeof ICON] ?? Gift;
           const ok = m.requiresAllLevels ? m.reachedThisRun : m.claimed;
-          const status = m.requiresAllLevels ? (m.reachedThisRun ? 'Đã mở' : `Cần ${m.points} điểm + ${POINTS.totalChallenges}/${POINTS.totalChallenges} minigame`) : m.claimed ? 'Đã nhận' : `Đạt ${m.points} điểm để nhận`;
+          const status = m.requiresAllLevels ? (m.reachedThisRun ? 'Đã mở' : `Cần ${m.points} điểm + ${POINTS.totalChallenges}/${POINTS.totalChallenges} màn`) : m.claimed ? 'Đã nhận' : `Đạt ${m.points} điểm để nhận`;
           return (
             <li key={m.key} className={`g-ms ${ok ? 'is-on' : ''} ${m.requiresAllLevels ? 'is-final' : ''}`}>
               <span className="g-ms-icon" aria-hidden>

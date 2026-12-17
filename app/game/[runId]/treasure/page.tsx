@@ -45,7 +45,7 @@ export default async function TreasurePage({ params }: { params: Promise<{ runId
           <p className="rack-label">Kho quà Giáng sinh</p>
           <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{info.claimed ? 'Phần quà của lượt này' : 'Mạng lưới đã khôi phục — mở kho quà!'}</h1>
           <p className="mt-1 text-sm text-mist">
-            Điểm lượt: <b className="text-snow">{info.score}</b>/{POINTS.maxPerRun} · {info.challengesCompleted}/{POINTS.totalChallenges} minigame. Mỗi lượt đủ điều kiện nhận đúng 1 phần quà; kết quả do máy chủ xác định.
+            Điểm lượt: <b className="text-snow">{info.score}</b>/{POINTS.maxPerRun} · {info.challengesCompleted}/{POINTS.totalChallenges} màn. Mỗi lượt đủ điều kiện nhận đúng 1 phần quà; kết quả do máy chủ xác định.
           </p>
           <TreasureClient runId={p.data} eligible={info.eligible} underReview={info.underReview} claimed={info.claimed} score={info.score} challengesCompleted={info.challengesCompleted} needsVerify={!!verificationGap(user)} />
         </section>

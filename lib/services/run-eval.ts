@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Tx } from '@/lib/db';
 import { MILESTONES, POINTS } from '@/lib/campaign/definition';
-import { isFinalEligible, milestoneSourceKey, reachedRewardMilestones, runScore } from '@/lib/points/rules';
+import { CURRENT_CHALLENGE_KEY, isFinalEligible, milestoneSourceKey, reachedRewardMilestones, runScore } from '@/lib/points/rules';
 import { audit, track } from '@/lib/server/audit';
 import { rewardDef } from './reward-defs';
 
@@ -21,7 +21,7 @@ export interface RunEvaluation {
  */
 export async function evaluateRun(tx: Tx, ctx: { campaignId: string; userId: string; runId: string; redeemUntil: Date; participantStatus: string }): Promise<RunEvaluation> {
   const [challengesCompleted, run] = await Promise.all([
-    tx.pointEvent.count({ where: { campaignId: ctx.campaignId, userId: ctx.userId, sourceType: 'CHALLENGE_COMPLETE', runId: ctx.runId } }),
+    tx.pointEvent.count({ where: { campaignId: ctx.campaignId, userId: ctx.userId, sourceType: 'CHALLENGE_COMPLETE', runId: ctx.runId, sourceKey: CURRENT_CHALLENGE_KEY } }),
     tx.gameRun.findUniqueOrThrow({ where: { id: ctx.runId } }),
   ]);
   const score = runScore(challengesCompleted);

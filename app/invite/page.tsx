@@ -25,9 +25,9 @@ const STATUS_VI: Record<string, { label: string; cls: string }> = {
 };
 
 const STEPS = [
-  { icon: UserPlus, text: 'Người bạn mở link của bạn và tạo tài khoản Portal InterData MỚI' },
-  { icon: BadgeCheck, text: 'Xác thực tài khoản Portal' },
-  { icon: CircleCheck, text: `Hoàn thành đủ ${POINTS.challengesPerLevel} minigame của màn 1` },
+  { icon: UserPlus, text: 'Người bạn mở link của bạn và tạo tài khoản Game MỚI' },
+  { icon: BadgeCheck, text: 'Xác minh tài khoản (Google hoặc link email)' },
+  { icon: CircleCheck, text: `Hoàn thành ${REFERRAL.qualifyingLevels} màn đầu tiên` },
   { icon: ShieldCheck, text: 'Vượt qua kiểm tra chống gian lận' },
 ];
 
@@ -50,7 +50,7 @@ export default async function InvitePage() {
               <p className="rack-label">Mời bạn bè</p>
               <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{REFERRAL.message}</h1>
               <p className="mt-2 text-sm text-mist">
-                Cứ đủ {per} bạn hợp lệ, bạn nhận thêm 1 lượt chơi — một hành trình {POINTS.totalChallenges} thử thách hoàn toàn mới, chơi được ngay trong ngày. Không giới hạn số lượt. Không có quà cho số lượng mời trung gian.
+                Cứ đủ {per} bạn hợp lệ, bạn nhận thêm 1 lượt chơi — một hành trình {POINTS.totalChallenges} màn với đề hoàn toàn mới, chơi được ngay trong ngày. Không giới hạn số lượt. Không có quà cho số lượng mời trung gian.
               </p>
             </div>
             <span className="hidden sm:block">

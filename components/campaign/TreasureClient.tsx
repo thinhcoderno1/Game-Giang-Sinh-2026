@@ -144,7 +144,7 @@ export function TreasureClient({
           )}
           {!eligible && (
             <p className="mt-3 max-w-sm text-sm text-mist">
-              Cần đủ {POINTS.finalThreshold} điểm và hoàn thành {POINTS.totalChallenges}/{POINTS.totalChallenges} minigame của lượt này. Hiện tại: {score} điểm · {challengesCompleted}/{POINTS.totalChallenges}.
+              Cần đủ {POINTS.finalThreshold} điểm và hoàn thành {POINTS.totalChallenges}/{POINTS.totalChallenges} màn của lượt này. Hiện tại: {score} điểm · {challengesCompleted}/{POINTS.totalChallenges}.
             </p>
           )}
         </>

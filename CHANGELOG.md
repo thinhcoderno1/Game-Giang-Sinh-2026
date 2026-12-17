@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 2026-12-17 — Mỗi màn 1 minigame (8 thử thách/lượt)
+- Quyết định người quản lý: 24 minigame quá lâu → **8 màn × 1 minigame**. **+30 điểm/màn**, tối đa 240 → mốc 30/90/150/180/240 và quà **giữ nguyên** (đạt sau màn 1/3/5/6/8).
+- Màn: 1 Sudoku mini 3×3 · 2 Bật đèn · 3 Nối mạch 4×4 · 4 Tô ô hình 6×6 · 5 Sudoku 0/1 6×6 · 6 Nối mạch 6×6 · 7 Tô ô hình 8×8 · 8 Nối mạch trong bóng tối 8×8 (giữ thông số độ khó v4). Ước 18–33 phút/lượt.
+- **Referral hợp lệ: xong 3 màn đầu** trong một lượt (trước: xong màn 1 = 3 minigame), `REFERRAL.qualifyingLevels`.
+- Migration `20261217180000_one_game_per_level`: nới CHECK `point_events_points_valid` cho phép +30 (giữ +10 cũ). Không xóa dữ liệu.
+- Lượt tạo trước thay đổi: chỉ minigame 1 của mỗi màn được tính (`inCurrentLayout`, `CURRENT_CHALLENGE_KEY`) → không cộng điểm thừa / mở kho quà sớm; minigame đang chơi dở khác loại được chơi/chấm theo puzzle đã phát (`effectiveDef`). CONFIG_VERSION giữ `2026.12.17-v3` (quà/tỷ lệ không đổi).
+- Giao diện, thể lệ, hướng dẫn, trang mời bạn: đổi "24 minigame" → "8 màn". Test cập nhật + thêm test lượt cũ.
+
 ## 2026-12-17 — Tự tạo admin OWNER đầu tiên khi deploy
 - `docker-migrate.sh`: nếu có `ADMIN_BOOTSTRAP_USERNAME` + `ADMIN_PASSWORD` → `admin:create --role OWNER --skip-existing` (đã có thì bỏ qua, không đổi mật khẩu; không có mật khẩu thì không tự sinh để tránh lộ trong log). `compose.coolify.yaml` truyền 2 biến này cho service migrate.
 

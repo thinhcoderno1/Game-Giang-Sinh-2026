@@ -1,6 +1,7 @@
 /**
  * ĐỊNH NGHĨA CHIẾN DỊCH — nguồn duy nhất của các thông số nghiệp vụ.
  * V2.0 (16/12/2026): cơ chế theo "UPDATE REQUIREMENTS — DATO CHRISTMAS QUEST V2.0" do quản lý dự án cung cấp.
+ * v4 (17/12/2026): 8 màn × 1 minigame (30 điểm/màn) theo yêu cầu người quản lý — rút ngắn thời gian chơi; quà & mốc giữ nguyên.
  * v3 (17/12/2026): quà mốc + kho quà cuối mới theo yêu cầu người quản lý dự án (xem FINAL_REWARDS). Xử lý hết suất giữ như V1.
  * KHÔNG sửa các thông số này khi chưa có phê duyệt của InterData và cập nhật CONFIG_VERSION.
  * File này dùng chung client/server: không chứa bí mật.
@@ -14,7 +15,7 @@ export const CAMPAIGN = {
   slug: 'noel-2026',
   name: 'DATO Christmas Quest 2026',
   headline: 'VƯỢT ẢI GIÁNG SINH – TÍCH ĐIỂM SĂN QUÀ',
-  subheadline: '8 màn • 24 thử thách logic • Đến hết 25/12/2026',
+  subheadline: '8 màn chơi logic • Đến hết 25/12/2026',
   timezone: 'Asia/Ho_Chi_Minh',
   /** 00:00 17/12/2026 GMT+7 — quyết định người quản lý 17/12/2026: mở chơi ngay khi Admin kích hoạt (trước đây 18/12). */
   startAt: '2026-12-16T17:00:00.000Z',
@@ -24,13 +25,17 @@ export const CAMPAIGN = {
   redeemUntil: '2026-12-31T17:00:00.000Z',
 } as const;
 
-/** V2: không còn điểm danh. Mỗi minigame hoàn thành +10; 3 minigame/màn; 24 minigame/lượt = 240 điểm. */
+/**
+ * Quyết định người quản lý 17/12/2026: mỗi màn chỉ 1 minigame (trước: 3) để khách chơi nhanh.
+ * Mỗi màn hoàn thành +30 điểm; 8 màn/lượt = 240 điểm → các mốc 30/90/150/180/240 giữ nguyên
+ * (đạt sau màn 1/3/5/6/8).
+ */
 export const POINTS = {
-  challengeComplete: 10,
-  challengesPerLevel: 3,
-  totalChallenges: 24,
+  challengeComplete: 30,
+  challengesPerLevel: 1,
+  totalChallenges: 8,
   maxPerRun: 240,
-  /** Mở kho quà cuối: 240 điểm VÀ đủ 24 minigame của lượt */
+  /** Mở kho quà cuối: 240 điểm VÀ đủ 8 màn của lượt */
   finalThreshold: 240,
   levelsRequiredForFinal: 8,
 } as const;
@@ -38,6 +43,8 @@ export const POINTS = {
 export const REFERRAL = {
   /** Mỗi 10 referral hợp lệ = 1 lượt chơi bổ sung, không giới hạn cứng */
   perExtraRun: 10,
+  /** Referral hợp lệ khi người được mời hoàn thành đủ N màn đầu trong một lượt (quyết định 17/12/2026: 3 màn, vì mỗi màn chỉ còn 1 minigame) */
+  qualifyingLevels: 3,
   message: 'Mời 10 bạn – Nhận thêm 1 lượt chơi',
 } as const;
 
@@ -86,7 +93,7 @@ export const MILESTONES: MilestoneDef[] = [
   { key: 'SILVER', label: 'Silver', points: 90, code: 'MILESTONE_VPS_3M', name: 'Voucher VPS +3 tháng sử dụng', kind: 'VOUCHER', tier: 'COMMON', requiresAllLevels: false, codeMode: 'SHARED', conditions: 'Cộng thêm 3 tháng sử dụng cho dịch vụ VPS phổ thông hiện có (không phải VPS miễn phí), chu kỳ từ 1 năm.' + VOUCHER_RULES },
   { key: 'GOLD', label: 'Gold', points: 150, code: 'MILESTONE_VPS_35', name: 'Voucher VPS giảm 35%', kind: 'VOUCHER', tier: 'COMMON', requiresAllLevels: false, codeMode: 'SHARED', conditions: VPS_1Y + VOUCHER_RULES },
   { key: 'DIAMOND', label: 'Diamond', points: 180, code: 'MILESTONE_VPS_45', name: 'Voucher VPS giảm 45%', kind: 'VOUCHER', tier: 'COMMON', requiresAllLevels: false, codeMode: 'SHARED', conditions: VPS_1Y + VOUCHER_RULES },
-  { key: 'LEGENDARY', label: 'Legendary', points: 240, code: 'FINAL_ACCESS', name: 'Mở khóa kho quà cuối', kind: 'ACCESS', tier: 'LEGENDARY', requiresAllLevels: true, codeMode: 'NONE', conditions: 'Cần 240 điểm và hoàn thành đủ 24 minigame của lượt chơi. Mỗi lượt đủ điều kiện nhận 1 phần quà cuối.' },
+  { key: 'LEGENDARY', label: 'Legendary', points: 240, code: 'FINAL_ACCESS', name: 'Mở khóa kho quà cuối', kind: 'ACCESS', tier: 'LEGENDARY', requiresAllLevels: true, codeMode: 'NONE', conditions: 'Cần 240 điểm và hoàn thành đủ 8 màn của lượt chơi. Mỗi lượt đủ điều kiện nhận 1 phần quà cuối.' },
 ];
 
 export interface FinalRewardDef extends RewardDef {
@@ -137,7 +144,8 @@ export type EngineId = 'circuit' | 'lights' | 'grid' | 'nonogram';
 
 /** Một minigame trong màn. params là thông số độ khó (cân bằng qua playtest; KHÔNG chỉnh theo tồn kho/quà). */
 export interface ChallengeDef {
-  stage: 1 | 2 | 3;
+  /** Mỗi màn 1 minigame (v4) — luôn 1 */
+  stage: 1;
   engine: EngineId;
   variant: string;
   size: number;
@@ -153,21 +161,21 @@ export interface LevelDef {
   tier: DifficultyTier;
   /** Nhãn hiển thị cho khách = DIFFICULTY_LABEL[tier] */
   difficulty: Difficulty;
-  /** Thời gian mục tiêu cả màn (3 minigame) — giả thuyết, cần playtest */
+  /** Thời gian mục tiêu của màn — giả thuyết, cần playtest */
   targetMinutes: [number, number];
   story: string;
-  challenges: [ChallengeDef, ChallengeDef, ChallengeDef];
+  challenges: [ChallengeDef];
 }
 
 const C = {
-  circuit: (stage: 1 | 2 | 3, size: number, variant: 'classic' | 'dark', params: Record<string, number>): ChallengeDef => ({
+  circuit: (stage: 1, size: number, variant: 'classic' | 'dark', params: Record<string, number>): ChallengeDef => ({
     stage, engine: 'circuit', variant, size, params,
     name: variant === 'dark' ? 'Nối mạch trong bóng tối' : 'Nối mạch máy chủ',
     hint: variant === 'dark'
       ? 'Xoay các đoạn dây để điện chạy từ cục pin tới tất cả máy chủ. Màn này không có chấm đỏ báo đầu dây hở.'
       : 'Xoay các đoạn dây để điện chạy từ cục pin tới tất cả máy chủ.',
   }),
-  lights: (stage: 1 | 2 | 3, size: number, variant: 'plus' | 'cross' | 'ring3', params: Record<string, number>): ChallengeDef => ({
+  lights: (stage: 1, size: number, variant: 'plus' | 'cross' | 'ring3', params: Record<string, number>): ChallengeDef => ({
     stage, engine: 'lights', variant, size, params,
     name: variant === 'ring3' ? 'Đồng bộ 3 trạng thái' : variant === 'cross' ? 'Khởi động lại chéo' : 'Khởi động lại cụm máy',
     hint: variant === 'ring3'
@@ -176,7 +184,7 @@ const C = {
         ? 'Tắt hết máy Lỗi. Chạm 1 máy: máy đó và 4 máy ở góc chéo cùng đổi trạng thái.'
         : 'Tắt hết máy Lỗi. Chạm 1 máy: máy đó và 4 máy sát bên cùng đổi trạng thái.',
   }),
-  grid: (stage: 1 | 2 | 3, size: number, variant: 'binary' | 'latin' | 'futoshiki', params: Record<string, number>): ChallengeDef => ({
+  grid: (stage: 1, size: number, variant: 'binary' | 'latin' | 'futoshiki', params: Record<string, number>): ChallengeDef => ({
     stage, engine: 'grid', variant, size, params,
     name: variant === 'binary' ? 'Cân bằng bit' : variant === 'latin' ? 'Phân bổ tài nguyên' : 'Sắp xếp tải máy chủ',
     hint: variant === 'binary'
@@ -185,7 +193,7 @@ const C = {
         ? 'Điền số sao cho mỗi hàng và mỗi cột đủ các số, không số nào lặp lại (giống Sudoku mini).'
         : 'Điền số không lặp trên mỗi hàng, mỗi cột và đúng mọi dấu lớn hơn / nhỏ hơn.',
   }),
-  nonogram: (stage: 1 | 2 | 3, size: number, params: Record<string, number>): ChallengeDef => ({
+  nonogram: (stage: 1, size: number, params: Record<string, number>): ChallengeDef => ({
     stage, engine: 'nonogram', variant: 'classic', size, params,
     name: 'Khôi phục ảnh dữ liệu',
     hint: 'Tô đúng các ô để hiện ra bức ảnh ẩn. Số ở đầu hàng/cột = độ dài các đoạn ô tô liền nhau, theo thứ tự.',
@@ -195,71 +203,37 @@ const C = {
 const L = (tier: DifficultyTier) => ({ tier, difficulty: DIFFICULTY_LABEL[tier] });
 
 /**
- * Ma trận 24 minigame (V2, chỉnh độ khó 17/12/2026 theo yêu cầu người quản lý):
- * - Màn 1–3 RẤT DỄ (hiển thị "Dễ"), màn 4–6 DỄ (hiển thị "Trung bình") → đa số khách đạt các mốc 30/90/150/180 điểm
- *   (tới quà Giảm 60%) để cảm thấy "chinh phục được, có cơ hội quà to".
- * - Màn 7 KHÓ, màn 8 RẤT KHÓ (cả hai hiển thị "Thử thách") — chỉ cần cho kho quà cuối (240 điểm + 24/24 minigame).
- * Bảng nhỏ, nhiều gợi ý; Nối mạch ở màn dễ có cáp khóa sẵn đúng hướng (lockedPipeRatio).
- * Thời gian mục tiêu là GIẢ THUYẾT cần playtest. Mỗi lượt sinh bộ thử thách riêng từ seed crypto.
+ * 8 màn × 1 minigame (v4, 17/12/2026 — quyết định người quản lý: rút ngắn lượt chơi cho khách bận).
+ * Giữ thông số độ khó đã cân chỉnh (difficulty-v4), chọn 1 minigame/màn, dễ dần → khó:
+ * - Màn 1–3 RẤT DỄ (hiển thị "Dễ"), màn 4–6 DỄ (hiển thị "Trung bình") → đa số khách đạt mốc 30/90/150/180.
+ * - Màn 7 KHÓ, màn 8 RẤT KHÓ (hiển thị "Thử thách") — chỉ cần cho kho quà cuối (240 điểm + 8/8 màn).
+ * Thời gian mục tiêu là GIẢ THUYẾT cần playtest (cả lượt ước 18–33 phút). Mỗi lượt sinh đề riêng từ seed crypto.
  */
 export const LEVELS: LevelDef[] = [
-  { level: 1, name: 'Khởi động xưởng quà', ...L('very-easy'), targetMinutes: [1, 3],
-    story: 'Xưởng quà Giáng sinh mất điện. Cùng DATO khởi động lại những hệ thống đầu tiên.',
-    challenges: [
-      // Mở đầu bằng "Sudoku mini" quen thuộc (nhiều đề khác nhau); đèn 1 chạm là bài làm quen thao tác
-      C.grid(1, 3, 'latin', { givenRatio: 0.56 }),
-      C.lights(2, 3, 'plus', { minPresses: 1, maxPresses: 1 }),
-      C.circuit(3, 4, 'classic', { sinks: 2, obstaclesMin: 0, obstaclesMax: 0, lockedPipeRatio: 0.5, minScrambleRatio: 0.5, maxEmptyRatio: 0.25, poolLevel: 1 }),
-    ] },
-  { level: 2, name: 'Kết nối mạng nội bộ', ...L('very-easy'), targetMinutes: [2, 4],
-    story: 'Các phân xưởng bị chia cắt. Khôi phục mạng nội bộ để thông tin quà tặng chạy lại.',
-    challenges: [
-      C.nonogram(1, 5, { density: 60 }),
-      C.lights(2, 3, 'plus', { minPresses: 2, maxPresses: 2 }),
-      C.circuit(3, 4, 'classic', { sinks: 2, obstaclesMin: 0, obstaclesMax: 1, lockedPipeRatio: 0.35, minScrambleRatio: 0.55, maxEmptyRatio: 0.25, poolLevel: 1 }),
-    ] },
-  { level: 3, name: 'Khôi phục năng lượng', ...L('very-easy'), targetMinutes: [3, 5],
-    story: 'Lưới điện chập chờn. Ổn định từng cụm máy trước khi tải quá ngưỡng.',
-    challenges: [
-      C.grid(1, 4, 'latin', { givenRatio: 0.5 }),
-      C.nonogram(2, 5, { density: 60 }),
-      C.circuit(3, 5, 'classic', { sinks: 3, obstaclesMin: 1, obstaclesMax: 2, lockedPipeRatio: 0.3, minScrambleRatio: 0.6, maxEmptyRatio: 0.2, minWaves: 1, maxFirstWaveRatio: 1, candidates: 1, poolLevel: 2 }),
-    ] },
-  { level: 4, name: 'Kích hoạt tường lửa', ...L('easy'), targetMinutes: [3, 6],
-    story: 'Tường lửa cần tín hiệu sạch và tải phân bổ đúng luật.',
-    challenges: [
-      C.lights(1, 3, 'plus', { minPresses: 3, maxPresses: 3 }),
-      C.grid(2, 4, 'binary', { givenRatio: 0.5 }),
-      C.nonogram(3, 6, { density: 58 }),
-    ] },
-  { level: 5, name: 'Khôi phục lưu trữ', ...L('easy'), targetMinutes: [4, 7],
-    story: 'Kho dữ liệu quà tặng bị xáo trộn. Dựng lại từng cụm lưu trữ SSD.',
-    challenges: [
-      C.circuit(1, 5, 'classic', { sinks: 3, obstaclesMin: 1, obstaclesMax: 2, lockedPipeRatio: 0.2, minScrambleRatio: 0.65, maxEmptyRatio: 0.2, minWaves: 2, maxFirstWaveRatio: 0.9, candidates: 2, poolLevel: 2 }),
-      C.grid(2, 5, 'latin', { givenRatio: 0.45 }),
-      C.lights(3, 4, 'plus', { minPresses: 3, maxPresses: 4 }),
-    ] },
-  { level: 6, name: 'Tăng tốc đường truyền', ...L('easy'), targetMinutes: [5, 8],
-    story: 'Đường truyền quá tải trước giờ cao điểm. Tái cấu trúc toàn bộ luồng dữ liệu.',
-    challenges: [
-      C.nonogram(1, 7, { density: 55 }),
-      C.grid(2, 6, 'binary', { givenRatio: 0.5 }),
-      C.circuit(3, 6, 'classic', { sinks: 4, obstaclesMin: 2, obstaclesMax: 4, lockedPipeRatio: 0.15, minScrambleRatio: 0.7, maxEmptyRatio: 0.15, minWaves: 2, maxFirstWaveRatio: 0.85, candidates: 3, leafSearchIterations: 800, poolLevel: 4 }),
-    ] },
-  { level: 7, name: 'Khôi phục Data Center', ...L('hard'), targetMinutes: [9, 13],
-    story: 'Đêm Giáng sinh, Data Center trung tâm sập. Cùng DATO dựng lại từng hệ thống.',
-    challenges: [
-      C.nonogram(1, 8, { density: 55 }),
-      C.grid(2, 4, 'futoshiki', { givenRatio: 0.12, relationRatio: 0.45 }),
-      C.circuit(3, 7, 'classic', { sinks: 5, obstaclesMin: 6, obstaclesMax: 8, minScrambleRatio: 0.8, maxEmptyRatio: 0.12, minWaves: 3, maxFirstWaveRatio: 0.66, candidates: 12, leafSearchIterations: 1000, maxAttempts: 400, poolLevel: 6 }),
-    ] },
-  { level: 8, name: 'Giải cứu kho báu', ...L('very-hard'), targetMinutes: [12, 18],
-    story: 'Kho báu Giáng sinh được khóa bởi ba lớp bảo vệ phức tạp nhất. Mở cả ba để giải cứu kho báu.',
-    challenges: [
-      C.lights(1, 4, 'ring3', { minPresses: 6, maxPresses: 8 }),
-      C.grid(2, 5, 'futoshiki', { givenRatio: 0.08, relationRatio: 0.35 }),
-      C.circuit(3, 8, 'dark', { sinks: 6, obstaclesMin: 7, obstaclesMax: 10, minScrambleRatio: 0.85, maxEmptyRatio: 0.1, minWaves: 4, maxFirstWaveRatio: 0.62, candidates: 16, leafSearchIterations: 1200, maxAttempts: 500, poolLevel: 7 }),
-    ] },
+  { level: 1, name: 'Khởi động xưởng quà', ...L('very-easy'), targetMinutes: [1, 2],
+    story: 'Xưởng quà Giáng sinh mất điện. Cùng DATO khởi động lại hệ thống đầu tiên.',
+    challenges: [C.grid(1, 3, 'latin', { givenRatio: 0.56 })] },
+  { level: 2, name: 'Kết nối mạng nội bộ', ...L('very-easy'), targetMinutes: [1, 2],
+    story: 'Các phân xưởng bị chia cắt. Bật sáng bảng tín hiệu để mạng nội bộ chạy lại.',
+    challenges: [C.lights(1, 3, 'plus', { minPresses: 2, maxPresses: 2 })] },
+  { level: 3, name: 'Khôi phục năng lượng', ...L('very-easy'), targetMinutes: [1, 3],
+    story: 'Lưới điện chập chờn. Nối lại đường cáp để cấp điện cho các cụm máy.',
+    challenges: [C.circuit(1, 4, 'classic', { sinks: 2, obstaclesMin: 0, obstaclesMax: 1, lockedPipeRatio: 0.35, minScrambleRatio: 0.55, maxEmptyRatio: 0.25, poolLevel: 1 })] },
+  { level: 4, name: 'Kích hoạt tường lửa', ...L('easy'), targetMinutes: [2, 4],
+    story: 'Tường lửa cần đúng mẫu tín hiệu. Tô đúng các ô để kích hoạt.',
+    challenges: [C.nonogram(1, 6, { density: 58 })] },
+  { level: 5, name: 'Khôi phục lưu trữ', ...L('easy'), targetMinutes: [2, 4],
+    story: 'Kho dữ liệu quà tặng bị xáo trộn. Sắp xếp lại các ô lưu trữ cho cân bằng.',
+    challenges: [C.grid(1, 6, 'binary', { givenRatio: 0.5 })] },
+  { level: 6, name: 'Tăng tốc đường truyền', ...L('easy'), targetMinutes: [3, 5],
+    story: 'Đường truyền quá tải trước giờ cao điểm. Tái cấu trúc luồng dữ liệu.',
+    challenges: [C.circuit(1, 6, 'classic', { sinks: 4, obstaclesMin: 2, obstaclesMax: 4, lockedPipeRatio: 0.15, minScrambleRatio: 0.7, maxEmptyRatio: 0.15, minWaves: 2, maxFirstWaveRatio: 0.85, candidates: 3, leafSearchIterations: 800, poolLevel: 4 })] },
+  { level: 7, name: 'Khôi phục Data Center', ...L('hard'), targetMinutes: [3, 5],
+    story: 'Đêm Giáng sinh, Data Center trung tâm sập. Giải mã bản đồ để khởi động lại.',
+    challenges: [C.nonogram(1, 8, { density: 55 })] },
+  { level: 8, name: 'Giải cứu kho báu', ...L('very-hard'), targetMinutes: [5, 8],
+    story: 'Kho báu Giáng sinh được khóa bởi lớp bảo vệ phức tạp nhất. Nối mạch trong bóng tối để giải cứu kho báu.',
+    challenges: [C.circuit(1, 8, 'dark', { sinks: 6, obstaclesMin: 7, obstaclesMax: 10, minScrambleRatio: 0.85, maxEmptyRatio: 0.1, minWaves: 4, maxFirstWaveRatio: 0.62, candidates: 16, leafSearchIterations: 1200, maxAttempts: 500, poolLevel: 7 })] },
 ];
 
 export function challengeDef(level: number, stage: number): ChallengeDef | undefined {

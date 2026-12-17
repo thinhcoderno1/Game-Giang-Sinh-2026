@@ -43,6 +43,12 @@ Hệ thống đăng nhập không còn dùng Portal (email + mật khẩu, Googl
   - Thể lệ chính thức, thông báo khuyến mại và tài liệu marketing cần cập nhật theo.
   - Thực tế cổng mở khi Admin kích hoạt chiến dịch.
 
+## Mỗi màn 1 minigame (17/12/2026)
+- **OI-D-04 — Thời gian 18–33 phút/lượt là ước tính**, cần playtest. Màn 8 (Nối mạch trong bóng tối 8×8) có thể chiếm phần lớn thời gian.
+- **OI-D-05 — Bật đèn chỉ còn 1 màn, Futoshiki không còn dùng** (theo bảng 8 màn đã duyệt). Đổi được nếu muốn đa dạng hơn.
+- **OI-REF-01 — Referral cần xong 3 màn đầu** (đề xuất của agent, người quản lý cho "tiến hành"). Muốn quay về "xong màn 1" thì đổi `REFERRAL.qualifyingLevels = 1`.
+- **OI-RUN-01 — Lượt chơi tạo trước thay đổi** (nếu có khách thật đã chơi trên Coolify): điểm chỉ tính minigame 1 mỗi màn → khách có thể thấy điểm giảm so với trước (ví dụ xong 2 minigame màn 1 cũ = 20 điểm → nay 30 điểm nếu minigame 1 xong, 0 nếu chưa). Quà mốc đã nhận vẫn giữ.
+
 ## Độ khó v4 (17/12/2026)
 - **OI-D-01 — Tổng thời gian ước tính 39–64 phút/lượt**, sát dưới mục tiêu 40–70 phút. Cần playtest với người chơi thật; nếu quá nhanh thì tăng nhẹ màn 7–8, không làm khó màn 1–6.
 - **OI-D-02 — Màn cuối nhẹ hơn trước** (bỏ ảnh 12×12, sắp xếp tải 6×6) để tổng thời gian hợp lý. Chờ phản hồi playtest.

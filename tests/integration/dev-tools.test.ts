@@ -53,12 +53,12 @@ describe('Công cụ giả lập (DEV-only)', () => {
     expect(r.reward.code).toBe('CLOUD_50_SSD10');
   });
 
-  it('skipTo: hoàn thành nhanh tới minigame 7.2 qua service thật (để playtest màn khó)', async () => {
+  it('skipTo: hoàn thành nhanh tới màn 7 qua service thật (để playtest màn khó)', async () => {
     const u = await makeUser();
-    const runId = await skipTo(u, 7, 2, NOW);
+    const runId = await skipTo(u, 7, 1, NOW);
     const map = await getRunMap(u, runId);
-    expect(map.challengesCompleted).toBe(19);
-    expect(map.next).toEqual({ level: 7, stage: 2 });
-    expect(map.score).toBe(190);
+    expect(map.challengesCompleted).toBe(6);
+    expect(map.next).toEqual({ level: 7, stage: 1 });
+    expect(map.score).toBe(180);
   });
 });

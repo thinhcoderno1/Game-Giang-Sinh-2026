@@ -8,7 +8,7 @@ import { pagePlayer } from '@/lib/server/page-auth';
 export const metadata: Metadata = { title: 'Hành trình của tôi', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
-/** Bản đồ hành trình V2 (8 màn × 3 minigame). Đọc dashboard KHÔNG tiêu lượt chơi. */
+/** Bản đồ hành trình V2 (8 màn, mỗi màn 1 minigame). Đọc dashboard KHÔNG tiêu lượt chơi. */
 export default async function GamePage() {
   const user = await pagePlayer('/game');
   const d = await getDashboard(user, await getNow());

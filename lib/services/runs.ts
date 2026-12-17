@@ -9,7 +9,7 @@ import { ensureParticipant } from './participants';
 import { OPEN_RUN_STATUSES } from './run-eval';
 
 /**
- * Dùng một lượt AVAILABLE để bắt đầu hành trình 8 màn × 3 minigame. Chỉ gọi khi người chơi CHỦ ĐỘNG bấm bắt đầu (không tự tiêu lượt khi đăng nhập/xem hướng dẫn).
+ * Dùng một lượt AVAILABLE để bắt đầu hành trình 8 màn × 1 minigame. Chỉ gọi khi người chơi CHỦ ĐỘNG bấm bắt đầu (không tự tiêu lượt khi đăng nhập/xem hướng dẫn).
  * Tối đa 1 lượt đang chơi/chưa nhận quà cuối (khóa hàng + partial unique index) — RUN-01.
  * Bấm nhiều lần/đồng thời → trả về lượt đang mở, không tiêu thêm lượt.
  */

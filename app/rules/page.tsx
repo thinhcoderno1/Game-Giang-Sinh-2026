@@ -130,14 +130,14 @@ export default async function RulesPage() {
           <section id="cach-choi">
             <H2 n={4}>Cách chơi một lượt</H2>
             <div className="doc-facts">
-              <div className="doc-fact"><b>{levelCount} màn</b><span>mỗi màn {POINTS.challengesPerLevel} minigame logic</span></div>
-              <div className="doc-fact"><b>{POINTS.totalChallenges} minigame</b><span>+{POINTS.challengeComplete} điểm mỗi minigame hoàn thành</span></div>
+              <div className="doc-fact"><b>{levelCount} màn</b><span>mỗi màn 1 minigame logic</span></div>
+              <div className="doc-fact"><b>+{POINTS.challengeComplete} điểm</b><span>mỗi màn hoàn thành</span></div>
               <div className="doc-fact"><b>{POINTS.maxPerRun} điểm</b><span>tối đa mỗi lượt chơi</span></div>
             </div>
             <ul>
-              <li>Một lượt chơi gồm {levelCount} màn × {POINTS.challengesPerLevel} minigame = {POINTS.totalChallenges} minigame, chơi <b>tuần tự</b>: hoàn thành minigame trước để mở minigame sau, hoàn thành màn trước để mở màn sau.</li>
+              <li>Một lượt chơi gồm {levelCount} màn, mỗi màn là 1 minigame logic, chơi <b>tuần tự</b>: hoàn thành màn trước để mở màn sau.</li>
               <li>Tất cả các màn đều có thể chơi ngay trong thời gian chương trình — bạn có thể hoàn thành cả lượt trong một ngày, không phải chờ mở màn theo ngày.</li>
-              <li>Mỗi minigame hoàn thành được +{POINTS.challengeComplete} điểm và chỉ tính một lần trong một lượt. Tối đa {POINTS.maxPerRun} điểm/lượt.</li>
+              <li>Mỗi màn hoàn thành được +{POINTS.challengeComplete} điểm và chỉ tính một lần trong một lượt. Tối đa {POINTS.maxPerRun} điểm/lượt.</li>
               <li>Thử thách được hệ thống sinh riêng cho từng lượt chơi; kết quả do máy chủ kiểm tra.</li>
             </ul>
           </section>
@@ -169,7 +169,7 @@ export default async function RulesPage() {
               )}
               {finalMs && (
                 <li>
-                  Đạt <b>{finalMs.points} điểm</b> và hoàn thành đủ <b>{POINTS.totalChallenges} minigame</b> của lượt chơi để mở khóa <b>kho quà cuối</b>. Mỗi lượt đủ điều kiện mở kho một lần và nhận 1 phần quà cuối.
+                  Đạt <b>{finalMs.points} điểm</b> và hoàn thành đủ <b>{POINTS.totalChallenges} màn</b> của lượt chơi để mở khóa <b>kho quà cuối</b>. Mỗi lượt đủ điều kiện mở kho một lần và nhận 1 phần quà cuối.
                 </li>
               )}
               <li>Kết quả mở kho quà cuối do máy chủ xác định ngẫu nhiên; kết quả đã cấp không bị thay đổi.</li>
@@ -181,7 +181,7 @@ export default async function RulesPage() {
             <ul>
               <li>Mỗi tài khoản có <b>1 lượt chơi mặc định</b>.</li>
               <li>Cứ mỗi <b>{REFERRAL.perExtraRun} lượt mời hợp lệ</b> (mục 7), tài khoản nhận thêm 1 lượt chơi. Không giới hạn số lượt chơi bổ sung.</li>
-              <li>Mỗi lượt bổ sung là một hành trình mới: chơi lại đủ {POINTS.totalChallenges} minigame với bộ thử thách mới, điểm tính riêng cho lượt đó.</li>
+              <li>Mỗi lượt bổ sung là một hành trình mới: chơi lại đủ {POINTS.totalChallenges} màn với bộ đề mới, điểm tính riêng cho lượt đó.</li>
               <li>Mỗi lượt đạt đủ điều kiện được mở kho quà cuối một lần; quà cột mốc vẫn chỉ nhận một lần trên tài khoản.</li>
             </ul>
           </section>
@@ -191,8 +191,8 @@ export default async function RulesPage() {
             <p>Một lượt mời được tính là <b>hợp lệ</b> khi người được mời đáp ứng đủ:</p>
             <ul>
               <li>Tạo <b>tài khoản Game mới</b> (email hoặc Google) sau khi mở đường dẫn mời, trong thời gian chương trình.</li>
-              <li>Đã <b>xác minh tài khoản</b> (bằng Google) theo mục 2.</li>
-              <li>Hoàn thành <b>toàn bộ màn 1</b> ({POINTS.challengesPerLevel} minigame) trong game.</li>
+              <li>Đã <b>xác minh tài khoản</b> (bằng Google hoặc link email) theo mục 2.</li>
+              <li>Hoàn thành <b>{REFERRAL.qualifyingLevels} màn đầu tiên</b> trong cùng một lượt chơi.</li>
               <li>Vượt qua bước kiểm tra chống gian lận (mục 8).</li>
             </ul>
             <ul>

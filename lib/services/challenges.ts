@@ -2,7 +2,7 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import type { User } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/db';
-import { LEVELS, POINTS, RULES_VERSION, challengeDef, type ChallengeDef, type LevelDef } from '@/lib/campaign/definition';
+import { LEVELS, POINTS, REFERRAL, RULES_VERSION, challengeDef, type ChallengeDef, type LevelDef } from '@/lib/campaign/definition';
 import { assertAccepting, getCampaign } from '@/lib/campaign/service';
 import { getEngine, stateInDomain, type CheckResult } from '@/lib/game/engines';
 import { DIFFICULTY_VERSION } from '@/lib/game/levels';
@@ -17,8 +17,8 @@ import { tryQualifyReferralForInvitee } from './referrals';
 import { OPEN_RUN_STATUSES, evaluateRun, type RunEvaluation } from './run-eval';
 
 /**
- * V2 — 8 màn × 3 minigame = 24 thử thách mỗi lượt.
- * - Thứ tự bắt buộc: màn N mở khi màn N-1 xong đủ 3 minigame; trong một màn chơi lần lượt minigame 1 → 2 → 3.
+ * v4 — 8 màn × 1 minigame = 8 thử thách mỗi lượt (30 điểm/màn).
+ * - Thứ tự bắt buộc: màn N mở khi màn N-1 hoàn thành.
  * - Không khóa theo ngày, không bắt chờ: cả 8 màn có thể hoàn thành trong một ngày.
  * - Mỗi lượt có bộ puzzle riêng (seed CSPRNG mỗi minigame) → hạn chế chia sẻ đáp án.
  * - Server lưu publicData + lời giải; chỉ `engine.check()` phía server quyết định thắng.
@@ -83,12 +83,26 @@ async function loadOwnedRun(user: User, runId: string) {
   return run;
 }
 
-/** Chỉ số tuyến tính 0..23 của (level, stage) */
+/** Chỉ số tuyến tính 0..(totalChallenges-1) của (level, stage) */
 const ord = (level: number, stage: number) => (level - 1) * POINTS.challengesPerLevel + (stage - 1);
+/**
+ * v4: mỗi màn 1 minigame. Tiến độ minigame 2–3 của lượt tạo trước v4 (3 minigame/màn) KHÔNG còn thuộc hành trình
+ * → bỏ qua khi tính trạng thái/điểm (tránh lệch chỉ số và cộng điểm thừa). Dữ liệu cũ giữ nguyên trong DB.
+ */
+const inCurrentLayout = (p: { stage: number }) => p.stage >= 1 && p.stage <= POINTS.challengesPerLevel;
+
+/**
+ * Puzzle đã phát là nguồn sự thật về loại minigame (lượt tạo trước v4 có thể đang chơi dở minigame khác loại
+ * với cấu hình hiện tại) → chơi/chấm theo engine/biến thể/kích thước đã lưu.
+ */
+function effectiveDef(def: ChallengeDef, puzzle: { engine: string; variant: string; size: number }): ChallengeDef {
+  if (puzzle.engine === def.engine && puzzle.variant === def.variant && puzzle.size === def.size) return def;
+  return { ...def, engine: puzzle.engine as ChallengeDef['engine'], variant: puzzle.variant, size: puzzle.size };
+}
 
 /** Trạng thái từng minigame từ tiến độ đã lưu — thuần, dùng chung bởi bản đồ và kiểm tra quyền chơi */
 export function computeStatuses(progress: { level: number; stage: number; status: string; solveMs: number | null }[]): Map<number, { status: ChallengeStatus; solveMs: number | null }> {
-  const byOrd = new Map(progress.map((p) => [ord(p.level, p.stage), p]));
+  const byOrd = new Map(progress.filter(inCurrentLayout).map((p) => [ord(p.level, p.stage), p]));
   const out = new Map<number, { status: ChallengeStatus; solveMs: number | null }>();
   let unlocked = true;
   for (let i = 0; i < POINTS.totalChallenges; i++) {
@@ -104,8 +118,8 @@ export function computeStatuses(progress: { level: number; stage: number; status
   return out;
 }
 
-function summarize(level: number, stage: number, st: { status: ChallengeStatus; solveMs: number | null }): ChallengeSummary {
-  const def = defOrThrow(level, stage);
+function summarize(level: number, stage: number, st: { status: ChallengeStatus; solveMs: number | null }, played?: ChallengeDef): ChallengeSummary {
+  const def = played ?? defOrThrow(level, stage);
   return { level, stage, engine: def.engine, variant: def.variant, size: def.size, name: def.name, hint: def.hint, status: st.status, solveMs: st.solveMs };
 }
 
@@ -125,21 +139,21 @@ export async function getRunMap(user: User, runId: string): Promise<RunMap> {
       completed === challenges.length ? 'COMPLETED' : challenges.some((c) => c.status === 'IN_PROGRESS' || (c.status === 'COMPLETED')) ? 'IN_PROGRESS' : challenges[0]!.status === 'AVAILABLE' ? 'AVAILABLE' : 'LOCKED';
     return { level: l.level, name: l.name, difficulty: l.difficulty, targetMinutes: l.targetMinutes, story: l.story, status, completed, challenges };
   });
-  const challengesCompleted = progress.filter((p) => p.status === 'COMPLETED').length;
+  const challengesCompleted = progress.filter((p) => inCurrentLayout(p) && p.status === 'COMPLETED').length;
   return { runId: run.id, runNumber: run.runNumber, runStatus: run.status, score: challengesCompleted * POINTS.challengeComplete, challengesCompleted, levels, next };
 }
 
 async function loadProgress(runId: string, level: number, stage: number) {
-  return prisma.challengeProgress.findUnique({ where: { runId_level_stage: { runId, level, stage } }, include: { puzzle: { select: { publicJson: true } } } });
+  return prisma.challengeProgress.findUnique({ where: { runId_level_stage: { runId, level, stage } }, include: { puzzle: { select: { publicJson: true, engine: true, variant: true, size: true } } } });
 }
 
 function toView(runId: string, level: number, stage: number, p: NonNullable<Awaited<ReturnType<typeof loadProgress>>>): ChallengeView {
-  const def = defOrThrow(level, stage);
+  const def = effectiveDef(defOrThrow(level, stage), p.puzzle);
   const engine = getEngine(def.engine);
   const publicData = p.puzzle.publicJson;
   const state = Array.isArray(p.state) ? (p.state as number[]) : engine.initialState(publicData);
   return {
-    ...summarize(level, stage, { status: p.status === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS', solveMs: p.solveMs }),
+    ...summarize(level, stage, { status: p.status === 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS', solveMs: p.solveMs }, def),
     runId,
     levelName: LEVELS[level - 1]!.name,
     publicData,
@@ -154,8 +168,8 @@ async function assertAccessible(runId: string, level: number, stage: number): Pr
   const progress = await prisma.challengeProgress.findMany({ where: { runId }, select: { level: true, stage: true, status: true, solveMs: true } });
   const st = computeStatuses(progress).get(ord(level, stage));
   if (!st || st.status === 'LOCKED') {
-    const prevLevelDone = progress.filter((p) => p.level === level - 1 && p.status === 'COMPLETED').length === POINTS.challengesPerLevel;
-    if (level > 1 && !prevLevelDone) throw new AppError('LEVEL_LOCKED_BY_ORDER', `Hãy hoàn thành đủ 3 thử thách của màn ${level - 1} trước.`);
+    const prevLevelDone = progress.filter((p) => inCurrentLayout(p) && p.level === level - 1 && p.status === 'COMPLETED').length === POINTS.challengesPerLevel;
+    if (level > 1 && !prevLevelDone) throw new AppError('LEVEL_LOCKED_BY_ORDER', `Hãy hoàn thành màn ${level - 1} trước.`);
     throw new AppError('CHALLENGE_LOCKED', `Hãy hoàn thành thử thách ${stage - 1} của màn ${level} trước.`);
   }
 }
@@ -232,10 +246,10 @@ function validState(def: ChallengeDef, publicData: unknown, state: unknown): num
 
 /** Tự động lưu tiến độ (không cấp điểm). reset=true → chơi lại từ đầu minigame hiện tại (cùng puzzle). */
 export async function saveChallengeProgress(user: User, runId: string, level: number, stage: number, state: unknown, opts: { reset?: boolean; moves?: number }): Promise<{ saved: boolean; state: number[] }> {
-  const def = defOrThrow(level, stage);
   const run = await loadOwnedRun(user, runId);
-  const p = await prisma.challengeProgress.findUnique({ where: { runId_level_stage: { runId: run.id, level, stage } }, include: { puzzle: { select: { publicJson: true } } } });
+  const p = await prisma.challengeProgress.findUnique({ where: { runId_level_stage: { runId: run.id, level, stage } }, include: { puzzle: { select: { publicJson: true, engine: true, variant: true, size: true } } } });
   if (!p) throw new AppError('CHALLENGE_NOT_STARTED', 'Thử thách chưa bắt đầu.');
+  const def = effectiveDef(defOrThrow(level, stage), p.puzzle);
   if (p.status === 'COMPLETED') return { saved: false, state: (p.state as number[] | null) ?? [] };
   const engine = getEngine(def.engine);
   const next = opts.reset ? engine.initialState(p.puzzle.publicJson) : validState(def, p.puzzle.publicJson, state);
@@ -270,11 +284,11 @@ function nextOf(level: number, stage: number): { level: number; stage: number } 
 
 /**
  * Nộp lời giải. Server đọc puzzle đã lưu, kiểm tra miền giá trị rồi `engine.check()`.
- * Đúng → COMPLETED + ledger +10 (unique run:level:stage) + đánh giá mốc, trong MỘT transaction.
+ * Đúng → COMPLETED + ledger +30 (unique run:level:stage) + đánh giá mốc, trong MỘT transaction.
  * Nộp lại / đồng thời → không cộng điểm lần hai (unique + khóa hàng).
  */
 export async function submitChallenge(user: User, runId: string, level: number, stage: number, state: unknown, now: Date, session: { captchaAt: Date | null } | null, moves?: number): Promise<SubmitResult> {
-  const def = defOrThrow(level, stage);
+  let def = defOrThrow(level, stage);
   const campaign = await getCampaign();
   assertAccepting(campaign, now);
   const run = await loadOwnedRun(user, runId);
@@ -288,8 +302,9 @@ export async function submitChallenge(user: User, runId: string, level: number, 
     const lockedRun = await lockRun(tx, run.id, user.id);
     if (!lockedRun) throw new AppError('NOT_FOUND', 'Không tìm thấy lượt chơi.');
 
-    const p = await tx.challengeProgress.findUnique({ where: { runId_level_stage: { runId: run.id, level, stage } }, include: { puzzle: { select: { publicJson: true } } } });
+    const p = await tx.challengeProgress.findUnique({ where: { runId_level_stage: { runId: run.id, level, stage } }, include: { puzzle: { select: { publicJson: true, engine: true, variant: true, size: true } } } });
     if (!p) throw new AppError('CHALLENGE_NOT_STARTED', 'Thử thách chưa bắt đầu.');
+    def = effectiveDef(def, p.puzzle);
     if (p.status === 'COMPLETED') return { solved: true, alreadyCompleted: true, pointsAwarded: 0, run: null, solveMs: p.solveMs ?? 0, saveCount: p.saveCount };
     if (!(OPEN_RUN_STATUSES as readonly string[]).includes(lockedRun.status)) throw new AppError('NOT_FOUND', 'Lượt chơi này đã kết thúc.');
     const cu = await tx.campaignUser.findUnique({ where: { campaignId_userId: { campaignId: campaign.id, userId: user.id } }, select: { riskScore: true } });
@@ -325,8 +340,8 @@ export async function submitChallenge(user: User, runId: string, level: number, 
     if (result.saveCount === 0 && def.size * def.size >= 36) {
       await recordSignal(prisma, { campaignId: campaign.id, userId: user.id, kind: 'NO_INTERACTION', dedupeKey: key, details: { level, stage } }).catch(() => undefined);
     }
-    if (levelCompleted && level === 1) {
-      // Referral: người được mời hoàn thành ĐỦ 3 minigame của màn 1 → xét đủ điều kiện (transaction riêng, idempotent, có đối soát lại)
+    if (levelCompleted && level === REFERRAL.qualifyingLevels) {
+      // Referral: người được mời hoàn thành đủ các màn đầu (REFERRAL.qualifyingLevels) → xét đủ điều kiện (transaction riêng, idempotent, có đối soát lại)
       await tryQualifyReferralForInvitee(user.id, now).catch((e) => console.error('[referral] qualify failed, will reconcile later', e instanceof Error ? e.message : e));
     }
   }

@@ -2,6 +2,10 @@
 
 Cập nhật: 17/12/2026 (V2.0 + tài khoản Game riêng). Trạng thái tổng: **Sẵn sàng tích hợp và nghiệm thu** — KHÔNG phải "Sẵn sàng production" (chưa có SMTP / Google OAuth / Turnstile thật, chưa playtest, chưa chạy Docker/staging).
 
+## Mỗi màn 1 minigame (17/12/2026)
+- 8 màn × 1 minigame, 30 điểm/màn, mốc & quà giữ nguyên; referral cần xong 3 màn đầu. Lượt cũ được xử lý an toàn (không cộng điểm thừa).
+- lint, typecheck, 263/263 test, build PASS; E2E 43 passed / 8 skipped. Chờ playtest thời gian (OI-D-04).
+
 ## Quà v3 + mã voucher (17/12/2026)
 - Bảng quà mốc và kho quà cuối mới. Ẩn số lượng quà. Mã chung (≤50%) và mã riêng (≥60%). Có trang Admin "Mã voucher".
 - Chờ: InterData duyệt tỷ lệ trúng (OI-R-01), pháp chế (OI-R-02), nạp mã thật (OI-R-03).
