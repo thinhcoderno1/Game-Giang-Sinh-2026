@@ -36,9 +36,9 @@ const STEPS: Step[] = [
     body: (
       <>
         <p>
-          Đêm Giáng sinh, xưởng quà và Data Center bị mất kết nối. Cùng mình khôi phục từng hệ thống để giải cứu <b className="text-gold-300">kho quà Giáng sinh</b> nhé!
+          Đêm Giáng sinh, xưởng quà và Data Center bị mất kết nối. Cùng mình khôi phục từng hệ thống để giải cứu <b className="text-quest-amber">kho quà Giáng sinh</b> nhé!
         </p>
-        <p className="mt-2 text-mist">Mọi thử thách đều là câu đố logic — không cần may mắn, chỉ cần suy luận.</p>
+        <p className="mt-2 text-quest-muted">Mọi thử thách đều là câu đố logic — không cần may mắn, chỉ cần suy luận.</p>
       </>
     ),
   },
@@ -54,7 +54,7 @@ const STEPS: Step[] = [
             {easyLevels} màn đầu ở mức “Dễ” và “Trung bình”
             {easyMilestone && (
               <>
-                {' '}— xong {easyLevels} màn là đạt <b className="text-gold-300">{easyMilestone.points} điểm</b>, mở quà <b className="text-gold-300">{easyMilestone.name}</b>
+                {' '}— xong {easyLevels} màn là đạt <b className="text-quest-amber">{easyMilestone.points} điểm</b>, mở quà <b className="text-quest-amber">{easyMilestone.name}</b>
               </>
             )}
             . Các màn cuối là “Thử thách” để mở kho quà cuối.
@@ -66,10 +66,10 @@ const STEPS: Step[] = [
           {(Object.keys(ENGINE_META) as (keyof typeof ENGINE_META)[]).map((k) => {
             const m = ENGINE_META[k];
             return (
-              <li key={k} className="flex gap-2 rounded-lg bg-night-950 p-2.5 text-sm">
-                <m.icon size={18} aria-hidden className="mt-0.5 shrink-0 text-signal" />
+              <li key={k} className="flex gap-2 rounded-lg bg-quest-canvas p-2.5 text-sm">
+                <m.icon size={18} aria-hidden className="mt-0.5 shrink-0 text-brand-600" />
                 <span>
-                  <b>{m.label}:</b> <span className="text-mist">{howTo(k, FIRST_VARIANT[k] ?? 'classic').goal}</span>
+                  <b>{m.label}:</b> <span className="text-quest-muted">{howTo(k, FIRST_VARIANT[k] ?? 'classic').goal}</span>
                 </span>
               </li>
             );
@@ -92,7 +92,7 @@ const STEPS: Step[] = [
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm text-mist">Mỗi cột mốc nhận <b className="text-snow">một lần cho mỗi tài khoản</b> trong toàn chương trình. Quà vào “Kho quà của tôi”.</p>
+        <p className="mt-3 text-sm text-quest-muted">Mỗi cột mốc nhận <b className="text-quest-ink">một lần cho mỗi tài khoản</b> trong toàn chương trình. Quà vào “Kho quà của tôi”.</p>
       </>
     ),
   },
@@ -104,11 +104,11 @@ const STEPS: Step[] = [
       <>
         <ul className="g-onb-list">
           <li>
-            <Vault size={16} className="mr-1 inline text-gold-400" aria-hidden />
+            <Vault size={16} className="mr-1 inline text-quest-amber" aria-hidden />
             {finalMilestone?.conditions}
           </li>
           <li>
-            <Ticket size={16} className="mr-1 inline text-signal" aria-hidden />
+            <Ticket size={16} className="mr-1 inline text-brand-600" aria-hidden />
             Mỗi tài khoản có 1 lượt chơi. {REFERRAL.message} — lượt mới là {POINTS.totalChallenges} màn với đề hoàn toàn mới.
           </li>
           <li>Đăng nhập hay xem hướng dẫn không tốn lượt. Lượt chỉ được tính khi bạn bấm “Bắt đầu lượt chơi”.</li>
@@ -150,12 +150,12 @@ export function Onboarding({ mode, onDone }: { mode: 'first' | 'review'; onDone?
   const card = (
     <div className="g-onb rack">
       <div className="g-onb-stage" aria-hidden>
-        <Dato key={i} kind={step.dato.kind} pose={step.dato.pose} size={170} />
+        <Dato key={i} kind={step.dato.kind} pose={step.dato.pose} size={170} glow={false} animate={false} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between gap-3">
           <p className="rack-label">{step.kicker}</p>
-          <p className="text-xs font-semibold text-fog tabular-nums">
+          <p className="text-xs font-semibold text-quest-muted tabular-nums">
             {i + 1}/{STEPS.length}
           </p>
         </div>
@@ -191,7 +191,7 @@ export function Onboarding({ mode, onDone }: { mode: 'first' | 'review'; onDone?
           )}
         </div>
         {mode === 'first' && !last && (
-          <button type="button" className="mt-3 self-start text-sm text-fog underline-offset-4 hover:text-mist hover:underline" onClick={finish} disabled={busy}>
+          <button type="button" className="mt-3 self-start text-sm text-quest-muted underline-offset-4 hover:text-quest-muted hover:underline" onClick={finish} disabled={busy}>
             Bỏ qua hướng dẫn
           </button>
         )}

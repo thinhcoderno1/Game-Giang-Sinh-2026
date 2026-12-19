@@ -4,15 +4,20 @@ import { prisma, type Tx } from '@/lib/db';
 /**
  * Mã voucher (cấu hình v3, quyết định người quản lý 17/12/2026):
  * - SHARED (quà giảm ≤50%): một mã chung cho mỗi quà, ai trúng quà đó cũng nhận cùng mã.
- * - UNIQUE (quà giảm ≥60%): mỗi lượt trúng nhận một mã riêng lấy từ kho mã Admin nạp sẵn.
+ * - UNIQUE (quà giảm ≥60% và FREE): mỗi lượt trúng nhận một mã lấy từ kho mã Admin nạp sẵn.
  *   Gán trong transaction cấp quà; ràng buộc unique `assigned_grant_id` + `FOR UPDATE SKIP LOCKED`
  *   bảo đảm một mã không bao giờ thuộc về hai người.
- * Giá trị mã KHÔNG ghi vào audit/log; chỉ hiển thị cho chủ quà đã xác minh tài khoản.
+ * Giá trị mã chỉ dùng để gửi tới email đăng ký đã xác minh và không được ghi vào audit/log.
  */
 export type CodeMode = 'SHARED' | 'UNIQUE' | 'NONE';
 
 export function asCodeMode(v: string | null | undefined): CodeMode {
   return v === 'SHARED' || v === 'UNIQUE' ? v : 'NONE';
+}
+
+/** Bảo toàn mã đã cấp thủ công cho các yêu cầu hoàn tất trước khi chuyển sang email. */
+export function legacyVoucher(grant: { status: string; voucherCode: string | null; redemption: { state: string } | null }): string | null {
+  return grant.status === 'REDEEMED' && grant.redemption?.state === 'REDEEMED' ? grant.voucherCode : null;
 }
 
 /** Lấy 1 mã riêng còn trống và gán cho quà; trả null nếu kho mã đã hết (quà vẫn được cấp, mã bổ sung sau). */
@@ -34,23 +39,4 @@ export async function assignUniqueCode(tx: Tx, campaignId: string, rewardCode: s
 export async function sharedCodes(db: Tx | typeof prisma, campaignId: string): Promise<Map<string, string>> {
   const rows = await db.rewardCode.findMany({ where: { campaignId, mode: 'SHARED' }, select: { rewardCode: true, code: true } });
   return new Map(rows.map((r) => [r.rewardCode, r.code]));
-}
-
-export type CodeStatus = 'READY' | 'LOCKED' | 'PENDING' | 'NONE';
-
-/**
- * Mã người chơi được thấy cho một quà.
- * LOCKED = chưa xác minh tài khoản (ẩn mã); PENDING = InterData chưa nạp mã; READY = hiển thị mã.
- */
-export function visibleCode(
-  g: { voucherCode: string | null; status: string },
-  def: { code: string; codeMode: string },
-  ctx: { shared: Map<string, string>; reveal: boolean },
-): { voucherCode: string | null; codeStatus: CodeStatus } {
-  const mode = asCodeMode(def.codeMode);
-  if (g.status === 'CANCELLED') return { voucherCode: null, codeStatus: 'NONE' };
-  if (mode === 'NONE') return { voucherCode: ctx.reveal ? g.voucherCode : null, codeStatus: g.voucherCode ? (ctx.reveal ? 'READY' : 'LOCKED') : 'NONE' };
-  const code = mode === 'SHARED' ? (ctx.shared.get(def.code) ?? null) : g.voucherCode;
-  if (!ctx.reveal) return { voucherCode: null, codeStatus: 'LOCKED' };
-  return code ? { voucherCode: code, codeStatus: 'READY' } : { voucherCode: null, codeStatus: 'PENDING' };
 }

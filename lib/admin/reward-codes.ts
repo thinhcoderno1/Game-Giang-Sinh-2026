@@ -1,5 +1,5 @@
 import 'server-only';
-import { prisma } from '@/lib/db';
+import { prisma, type Tx } from '@/lib/db';
 import { CONFIG_VERSION } from '@/lib/campaign/definition';
 import { getCampaign } from '@/lib/campaign/service';
 import { audit } from '@/lib/server/audit';
@@ -11,7 +11,7 @@ import { CAN_OPERATE, CAN_READ, assertRole, type AdminActor } from './rbac';
 /**
  * Quản lý mã voucher (Admin). Giá trị mã KHÔNG ghi vào audit — chỉ ghi số lượng/hành động.
  * - Mã chung (SHARED): đặt/thay mã cho từng quà (giảm ≤50%).
- * - Mã riêng (UNIQUE): nạp thêm mã vào kho (giảm ≥60%); sau khi nạp, tự gán bù cho các quà đã trúng mà chưa có mã.
+ * - Mã riêng (UNIQUE): nạp mã cho quà giảm ≥60% hoặc FREE; tự gán bù cho quà còn chờ mã.
  * Không có thao tác xóa mã đã gán cho người chơi.
  */
 export const CODE_RE = /^[A-Za-z0-9_-]{3,64}$/;
@@ -40,6 +40,19 @@ async function codeDefinition(campaignId: string, rewardCode: string) {
   return def;
 }
 
+async function validateCodeBatch(tx: Tx, campaignId: string, rewardCode: string, codes: string[]): Promise<Set<string>> {
+  // Serialize admin writes across reward pools so a code can't be added to two rewards concurrently.
+  await tx.$queryRaw`SELECT id FROM campaigns WHERE id = ${campaignId}::uuid FOR UPDATE`;
+  const matches = await tx.rewardCode.findMany({
+    where: { campaignId, code: { in: codes, mode: 'insensitive' } },
+    select: { rewardCode: true, code: true },
+  });
+  if (matches.some((row) => row.rewardCode !== rewardCode)) {
+    throw new AppError('CONFLICT', 'Một hoặc nhiều mã đã được dùng cho phần quà khác.');
+  }
+  return new Set(matches.map((row) => row.code.toUpperCase()));
+}
+
 /** Analyst (chỉ đọc) không thấy nguyên mã */
 function maskCode(code: string | null, actor: AdminActor): string | null {
   if (!code || actor.role !== 'ANALYST') return code;
@@ -58,7 +71,7 @@ export async function listCodeRewards(actor: AdminActor | null): Promise<CodeRow
   const shared = await prisma.rewardCode.findMany({ where: { campaignId: c.id, mode: 'SHARED' }, select: { rewardCode: true, code: true } });
   const waiting = await prisma.rewardGrant.groupBy({
     by: ['rewardDefinitionId'],
-    where: { campaignId: c.id, voucherCode: null, status: { not: 'CANCELLED' }, definition: { codeMode: 'UNIQUE' } },
+    where: { campaignId: c.id, voucherCode: null, status: { in: ['AVAILABLE', 'REVIEW'] }, definition: { codeMode: 'UNIQUE' } },
     _count: { _all: true },
   });
   return defs.map((d) => {
@@ -79,7 +92,7 @@ export async function listCodeRewards(actor: AdminActor | null): Promise<CodeRow
   });
 }
 
-/** Đặt (hoặc thay) mã chung cho một quà giảm ≤50%. Người chơi thấy mã mới ngay. */
+/** Đặt (hoặc thay) mã chung cho các lượt gửi email tiếp theo. */
 export async function setSharedCode(actor: AdminActor | null, rewardCode: string, code: string, reason: string): Promise<{ replaced: boolean }> {
   assertRole(actor, CAN_OPERATE);
   const r = why(reason);
@@ -89,6 +102,7 @@ export async function setSharedCode(actor: AdminActor | null, rewardCode: string
   const def = await codeDefinition(c.id, rewardCode);
   if (def.codeMode !== 'SHARED') throw new AppError('VALIDATION_FAILED', 'Quà này dùng mã riêng cho từng người — hãy nạp kho mã.');
   return withTx(async (tx) => {
+    await validateCodeBatch(tx, c.id, rewardCode, [value]);
     const old = await tx.rewardCode.findFirst({ where: { campaignId: c.id, rewardCode, mode: 'SHARED' } });
     if (old) await tx.rewardCode.update({ where: { id: old.id }, data: { code: value, createdAt: new Date(), createdBy: actor.username } });
     else await tx.rewardCode.create({ data: { campaignId: c.id, rewardCode, mode: 'SHARED', code: value, createdBy: actor.username } });
@@ -104,7 +118,7 @@ export async function setSharedCode(actor: AdminActor | null, rewardCode: string
 export async function importUniqueCodes(actor: AdminActor | null, rewardCode: string, raw: string, reason: string): Promise<{ added: number; duplicates: number; backfilled: number }> {
   assertRole(actor, CAN_OPERATE);
   const r = why(reason);
-  const list = [...new Set(raw.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean))];
+  const list = [...new Map(raw.split(/[\s,;]+/).filter(Boolean).map((x) => [x.toUpperCase(), x])).values()];
   if (list.length === 0) throw new AppError('VALIDATION_FAILED', 'Chưa có mã nào. Dán mỗi dòng một mã.');
   if (list.length > MAX_IMPORT) throw new AppError('VALIDATION_FAILED', `Tối đa ${MAX_IMPORT} mã mỗi lần nạp.`);
   const bad = list.filter((x) => !CODE_RE.test(x));
@@ -113,14 +127,13 @@ export async function importUniqueCodes(actor: AdminActor | null, rewardCode: st
   const def = await codeDefinition(c.id, rewardCode);
   if (def.codeMode !== 'UNIQUE') throw new AppError('VALIDATION_FAILED', 'Quà này dùng mã chung — hãy đặt mã chung.');
   return withTx(async (tx) => {
-    const res = await tx.rewardCode.createMany({
-      data: list.map((code) => ({ campaignId: c.id, rewardCode, mode: 'UNIQUE', code, createdBy: actor.username })),
-      skipDuplicates: true,
-    });
+    const existing = await validateCodeBatch(tx, c.id, rewardCode, list);
+    const data = list.filter((code) => !existing.has(code.toUpperCase())).map((code) => ({ campaignId: c.id, rewardCode, mode: 'UNIQUE', code, createdBy: actor.username }));
+    const { count: added } = await tx.rewardCode.createMany({ data, skipDuplicates: true });
     // Gán bù cho quà đã trúng nhưng chưa có mã (cũ trước), khóa từng quà để không gán 2 lần
     const waiting = await tx.$queryRaw<{ id: string }[]>`
       SELECT g.id FROM reward_grants g
-      WHERE g.campaign_id = ${c.id}::uuid AND g.reward_definition_id = ${def.id}::uuid AND g.voucher_code IS NULL AND g.status <> 'CANCELLED'
+      WHERE g.campaign_id = ${c.id}::uuid AND g.reward_definition_id = ${def.id}::uuid AND g.voucher_code IS NULL AND g.status IN ('AVAILABLE', 'REVIEW')
       ORDER BY g.granted_at, g.id FOR UPDATE`;
     let backfilled = 0;
     for (const g of waiting) {
@@ -133,9 +146,9 @@ export async function importUniqueCodes(actor: AdminActor | null, rewardCode: st
       action: 'REWARD_UNIQUE_CODES_IMPORTED',
       entityType: 'reward_definition',
       entityId: def.id,
-      after: { rewardCode, submitted: list.length, added: res.count, backfilled },
+      after: { rewardCode, submitted: list.length, added, backfilled },
       reason: r,
     });
-    return { added: res.count, duplicates: list.length - res.count, backfilled };
+    return { added, duplicates: list.length - added, backfilled };
   });
 }

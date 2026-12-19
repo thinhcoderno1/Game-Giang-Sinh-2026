@@ -37,7 +37,11 @@ export function JourneyMap({ levels, next, hasRun, finalEligible, runId, onOpenL
   const pts = levels.map((_, i) => ({ x: (XS[i] ?? 0.5) * 100, y: nodeY(i) }));
   const vault = { x: 50, y: nodeY(n - 1) + VAULT_GAP };
   const all = [...pts, vault];
-  const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => `C ${a.x} ${a.y + ROW * 0.55} ${b.x} ${b.y - ROW * 0.55} ${b.x} ${b.y}`;
+  const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const mid = (a.y + b.y) / 2;
+    const corner = Math.sign(b.x - a.x) * 4;
+    return `V ${mid - 16} L ${a.x + corner} ${mid} H ${b.x - corner} L ${b.x} ${mid + 16} V ${b.y}`;
+  };
   const fullPath = `M ${all[0]!.x} ${all[0]!.y - 60} L ${all[0]!.x} ${all[0]!.y} ` + all.slice(1).map((p, i) => seg(all[i]!, p)).join(' ');
   // Đoạn đường đã đi: tới màn hiện tại (hoặc tới kho quà khi xong cả 8 màn)
   const doneLevels = levels.filter((l) => l.status === 'COMPLETED').length;
@@ -124,7 +128,7 @@ export function JourneyMap({ levels, next, hasRun, finalEligible, runId, onOpenL
               </div>
               {isCurrent && (
                 <span className="g-map-dato" style={{ top: p.y, [labelRight ? 'right' : 'left']: `calc(${labelRight ? 100 - p.x : p.x}% + 38px)` }} aria-hidden>
-                  <Dato kind="happy" pose={labelRight ? 'point' : 'pointL'} size={66} glow={false} label="" />
+                  <Dato kind="happy" pose={labelRight ? 'point' : 'pointL'} size={66} glow={false} animate={false} label="" />
                 </span>
               )}
             </li>
@@ -173,10 +177,10 @@ export function LevelSheet({ level, runId, canPlay, blockedReason, onClose }: { 
   const levelLocked = !runId || level.status === 'LOCKED';
   const rowAction = (c: ChallengeSummary) => {
     const href = runId ? `/game/${runId}/${c.level}/${c.stage}` : '#';
-    if (!runId) return <span className="text-xs text-fog">Bắt đầu lượt chơi để mở</span>;
+    if (!runId) return <span className="text-xs text-quest-muted">Bắt đầu lượt chơi để mở</span>;
     if (c.status === 'LOCKED')
       return (
-        <span className="flex items-center gap-1 text-xs text-fog">
+        <span className="flex items-center gap-1 text-xs text-quest-muted">
           <Lock size={12} aria-hidden /> {levelLocked ? `Hoàn thành màn ${level.level - 1} để mở` : `Hoàn thành màn ${level.level - 1} trước`}
         </span>
       );
@@ -186,7 +190,7 @@ export function LevelSheet({ level, runId, canPlay, blockedReason, onClose }: { 
           Xem lại
         </Link>
       );
-    if (!canPlay) return <span className="text-xs text-fog">{blockedReason}</span>;
+    if (!canPlay) return <span className="text-xs text-quest-muted">{blockedReason}</span>;
     return (
       <Link href={href} className="btn btn-primary !min-h-11 !px-5 text-sm">
         <Play size={16} aria-hidden /> {c.status === 'IN_PROGRESS' ? 'Tiếp tục' : 'Chơi'}
@@ -210,13 +214,13 @@ export function LevelSheet({ level, runId, canPlay, blockedReason, onClose }: { 
             <X size={18} />
           </button>
         </div>
-        <p className="mt-2 text-sm text-mist">{level.story}</p>
-        <p className="mt-1 text-xs text-fog">
+        <p className="mt-2 text-sm text-quest-muted">{level.story}</p>
+        <p className="mt-1 text-xs text-quest-muted">
           Thời gian tham khảo: {level.targetMinutes[0]}–{level.targetMinutes[1]} phút
         </p>
         {levelLocked && runId && (
-          <p className="mt-3 flex items-center gap-2 rounded-xl border border-night-500 bg-night-950 p-3 text-sm">
-            <Lock size={16} className="text-fog" aria-hidden /> Hoàn thành màn {level.level - 1} để mở màn này.
+          <p className="mt-3 flex items-center gap-2 rounded-xl border border-quest-line bg-quest-canvas p-3 text-sm">
+            <Lock size={16} className="text-quest-muted" aria-hidden /> Hoàn thành màn {level.level - 1} để mở màn này.
           </p>
         )}
         <ol className="mt-4 space-y-2">
@@ -228,13 +232,13 @@ export function LevelSheet({ level, runId, canPlay, blockedReason, onClose }: { 
                   {c.status === 'COMPLETED' ? <Check size={20} strokeWidth={3} /> : <meta.icon size={20} />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-fog">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-quest-muted">
                     Minigame {c.stage} · {meta.label} {c.size}×{c.size}
                   </p>
                   <p className="font-bold">{c.name}</p>
-                  <p className="text-xs text-mist">{howTo(c.engine, c.variant).goal}</p>
-                  {c.status === 'COMPLETED' && c.solveMs !== null && <p className="mt-0.5 text-xs text-pine-300">Hoàn thành · {fmtDuration(c.solveMs)}</p>}
-                  {c.status === 'IN_PROGRESS' && <p className="mt-0.5 text-xs text-gold-300">Đang chơi dở — tiến độ đã lưu</p>}
+                  <p className="text-xs text-quest-muted">{howTo(c.engine, c.variant).goal}</p>
+                  {c.status === 'COMPLETED' && c.solveMs !== null && <p className="mt-0.5 text-xs text-pine-600">Hoàn thành · {fmtDuration(c.solveMs)}</p>}
+                  {c.status === 'IN_PROGRESS' && <p className="mt-0.5 text-xs text-quest-amber">Đang chơi dở — tiến độ đã lưu</p>}
                 </div>
                 <div className="shrink-0">{rowAction(c)}</div>
               </li>

@@ -24,11 +24,11 @@ export function MilestoneTrack({ milestones, score, done, hasRun }: { milestones
   return (
     <div>
       <div className="flex items-end justify-between gap-2">
-        <p className="text-3xl font-extrabold tabular-nums text-gold-400">
+        <p className="text-3xl font-extrabold tabular-nums text-quest-amber">
           {score}
-          <span className="text-base font-bold text-fog">/{max}</span>
+          <span className="text-base font-bold text-quest-muted">/{max}</span>
         </p>
-        <p className="text-right text-xs text-mist">
+        <p className="text-right text-xs text-quest-muted">
           {hasRun ? (
             <>
               {done}/{POINTS.totalChallenges} màn
@@ -82,7 +82,7 @@ export function MilestoneTrack({ milestones, score, done, hasRun }: { milestones
           );
         })}
       </ul>
-      <p className="mt-3 text-xs text-fog">Quà cột mốc nhận một lần cho mỗi tài khoản trong toàn chương trình.</p>
+      <p className="mt-3 text-xs text-quest-muted">Quà cột mốc nhận một lần cho mỗi tài khoản trong toàn chương trình.</p>
     </div>
   );
 }

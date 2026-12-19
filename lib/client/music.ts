@@ -21,7 +21,7 @@
  * ───────────────────────────────────────────────────────────────────────────────────────
  */
 
-export type Instrument = 'lead' | 'pad' | 'pluck' | 'bass' | 'glock' | 'sleigh';
+export type Instrument = 'lead' | 'pad' | 'pluck' | 'bass' | 'glock' | 'sleigh' | 'strings' | 'horn' | 'drum' | 'snare';
 export type PassStyle = 'lead' | 'interlude';
 
 export interface Section {
@@ -37,10 +37,11 @@ export interface Song {
   source: string;
   bpm: number;
   beatsPerBar: 3 | 4;
+  /** Hệ số âm lượng riêng của bản phối, mặc định là 1. */
+  gain?: number;
   /** Dịch giọng (nửa cung) để giai điệu chính nằm ở âm vực trung/thấp */
   transpose: number;
-  /** Bộ gõ: chuông xe tuần lộc (sleigh) hay shaker nhẹ */
-  perc: 'sleigh' | 'shaker';
+  perc: 'sleigh' | 'shaker' | 'march';
   sections: Record<string, Section>;
   form: Array<{ section: string; style: PassStyle }>;
 }
@@ -56,6 +57,7 @@ export interface NoteEvent {
 export interface RenderedSong {
   id: string;
   bpm: number;
+  gain?: number;
   totalBeats: number;
   events: NoteEvent[];
 }
@@ -66,10 +68,11 @@ const JINGLE_BELLS: Song = {
   id: 'jingle-bells',
   title: 'Jingle Bells',
   source: 'J. L. Pierpont, 1857 — public domain',
-  bpm: 112,
+  bpm: 132,
   beatsPerBar: 4,
+  gain: 2,
   transpose: -2, // Sol trưởng → Fa trưởng
-  perc: 'sleigh',
+  perc: 'march',
   sections: {
     verse: {
       melody:
@@ -89,10 +92,10 @@ const JINGLE_BELLS: Song = {
     },
   },
   form: [
+    { section: 'chorus', style: 'lead' },
     { section: 'verse', style: 'lead' },
     { section: 'chorus', style: 'lead' },
     { section: 'verse', style: 'interlude' },
-    { section: 'chorus', style: 'interlude' },
     { section: 'chorus', style: 'lead' },
   ],
 };
@@ -290,16 +293,20 @@ function bassNote(c: Chord, transpose: number, interval = 0): number {
   return 36 + ((rootPc + interval) % 12); // C2..B2
 }
 
+const MARCH_STRINGS = [0, 2, 1, 2] as const;
+
 /**
  * Sinh danh sách sự kiện nốt cho cả bài (theo `form`). Thuần, tái lập được theo `seed`.
  * - style 'lead': chuông celesta hát giai điệu + pad ấm + bass + bộ gõ rất nhẹ + vài tiếng glock lấp lánh.
  * - style 'interlude': không có giai điệu chính (nghỉ tai khi giải đố) — pizzicato hợp âm + arpeggio glock thưa.
+ * - perc 'march': trống hành khúc, dây chơi móc đơn và kèn nhấn các câu điệp khúc.
  */
 export function renderSong(song: Song, opts: { transpose?: number; seed?: number } = {}): RenderedSong {
   const tr = song.transpose + (opts.transpose ?? 0);
   const rand = mulberry32(opts.seed ?? 1);
   const human = (v: number) => Math.min(1, v * (0.9 + 0.2 * rand()));
   const bpb = song.beatsPerBar;
+  const march = song.perc === 'march';
   const events: NoteEvent[] = [];
   let offset = 0;
 
@@ -309,6 +316,7 @@ export function renderSong(song: Song, opts: { transpose?: number; seed?: number
     const notes = parseMelody(sec.melody);
     const bars = parseChordBars(sec.chords);
     const lead = part.style === 'lead';
+    const chorus = march && lead && part.section === 'chorus';
 
     if (lead) {
       let b = 0;
@@ -323,17 +331,32 @@ export function renderSong(song: Song, opts: { transpose?: number; seed?: number
     bars.forEach((chords, barIdx) => {
       const barStart = offset + barIdx * bpb;
       const seg = bpb / chords.length;
+      const fill = march && lead && barIdx % 8 === 7;
+      const lastBar = barIdx === bars.length - 1;
       chords.forEach((c, ci) => {
         const segStart = barStart + ci * seg;
         const voicing = chordVoicing(c, tr);
         // Pad ấm (nhỏ hơn ở đoạn interlude)
         for (const m of voicing.slice(0, 3)) {
-          events.push({ beat: segStart, dur: seg, midi: m, inst: 'pad', vel: lead ? 0.55 : 0.4 });
+          events.push({ beat: segStart, dur: seg, midi: m, inst: 'pad', vel: lead && !march ? 0.55 : 0.4 });
         }
         // Bass: nốt gốc đầu đoạn; ô nhịp 4/4 trọn hợp âm thêm nốt quãng 5 ở phách 3
         events.push({ beat: segStart, dur: Math.min(seg, 2) * 0.8, midi: bassNote(c, tr), inst: 'bass', vel: human(0.7) });
         if (seg === 4) {
           events.push({ beat: segStart + 2, dur: 1.6, midi: bassNote(c, tr, 7), inst: 'bass', vel: human(0.55) });
+        }
+        if (march && lead) {
+          for (let pulse = 0; pulse < seg * 2; pulse++) {
+            const beatInBar = ci * seg + pulse / 2;
+            if (fill && beatInBar >= 3) break;
+            const tone = MARCH_STRINGS[pulse % MARCH_STRINGS.length]!;
+            events.push({ beat: segStart + pulse / 2, dur: 0.24, midi: voicing[tone]! + 12, inst: 'strings', vel: human(pulse % 2 ? 0.3 : 0.49) });
+          }
+        }
+        if (chorus && (barIdx % 4 === 0 || lastBar)) {
+          for (const midi of [voicing[0]!, voicing[2]!]) {
+            events.push({ beat: segStart, dur: Math.min(seg, lastBar ? 2 : 1.35), midi, inst: 'horn', vel: human(0.64) });
+          }
         }
         if (!lead) {
           // Pizzicato hợp âm trên phách yếu
@@ -358,12 +381,33 @@ export function renderSong(song: Song, opts: { transpose?: number; seed?: number
           const m = tones[(barIdx + k / step) % tones.length]!;
           events.push({ beat: barStart + k, dur: 1.5, midi: m + 24, inst: 'glock', vel: human(0.45) });
         }
-      } else if (barIdx % 4 === 3) {
+      } else if (barIdx % 4 === 3 && !fill) {
         const m = tones[(barIdx >> 2) % tones.length]!;
         events.push({ beat: barStart + bpb - 0.5, dur: 1, midi: m + 24, inst: 'glock', vel: human(0.35) });
       }
 
-      // Bộ gõ rất nhẹ
+      // Nhịp chính cố định, nhường phách cuối cho tom ở chỗ chốt câu.
+      if (march) {
+        for (const beat of [0, 2]) {
+          events.push({ beat: barStart + beat, dur: 0.5, midi: 36, inst: 'drum', vel: lead ? (beat === 0 ? 0.88 : 0.68) : 0.53 });
+        }
+        for (const beat of fill ? [1] : lead ? [1, 3] : [3]) {
+          events.push({ beat: barStart + beat, dur: 0.3, midi: 0, inst: 'snare', vel: lead ? 0.69 : 0.39 });
+        }
+        const sleighBeats = chorus ? [0.5, 1.5, 2.5, 3.5] : lead ? [0.5, 2.5] : [1.5];
+        for (const beat of sleighBeats) {
+          if (fill && beat >= 3) break;
+          events.push({ beat: barStart + beat, dur: 0.2, midi: 0, inst: 'sleigh', vel: human(chorus ? 0.46 : 0.37) });
+        }
+        if (fill) {
+          for (const [beat, midi] of [[3, 45], [3.5, 41]] as const) {
+            events.push({ beat: barStart + beat, dur: 0.25, midi, inst: 'drum', vel: 0.69 });
+          }
+        }
+        return;
+      }
+
+      // Bộ gõ nhẹ cho các bản phối còn lại.
       for (let k = 0; k < bpb; k++) {
         const isBack = bpb === 4 ? k === 1 || k === 3 : k >= 1;
         if (isBack && (lead || k === bpb - 1)) {
@@ -379,7 +423,7 @@ export function renderSong(song: Song, opts: { transpose?: number; seed?: number
   }
 
   events.sort((a, b) => a.beat - b.beat);
-  return { id: song.id, bpm: song.bpm, totalBeats: offset, events };
+  return { id: song.id, bpm: song.bpm, gain: song.gain, totalBeats: offset, events };
 }
 
 // ───────────────────────────── Bộ lập lịch (lookahead) — phần toán thuần ─────────────────────────────
@@ -403,6 +447,7 @@ export interface DueEvent {
   ev: NoteEvent;
   time: number;
   spb: number;
+  gain: number;
 }
 
 export type SongProvider = (songIndex: number, cycle: number) => RenderedSong;
@@ -427,7 +472,7 @@ export function collectDue(
     if (ev) {
       const t = songStart + ev.beat * spb;
       if (t >= horizon) break;
-      due.push({ ev, time: t, spb });
+      due.push({ ev, time: t, spb, gain: song.gain ?? 1 });
       nextEvent++;
       continue;
     }
@@ -450,4 +495,9 @@ export function renderPlaylistEntry(songIndex: number, cycle: number): RenderedS
   const song = PLAYLIST[songIndex % PLAYLIST.length]!;
   const t = CYCLE_TRANSPOSE[cycle % CYCLE_TRANSPOSE.length] ?? 0;
   return renderSong(song, { transpose: t, seed: 1000 + songIndex * 97 + cycle * 7919 });
+}
+
+/** Nhạc nền của người chơi lặp Jingle Bells cùng giọng để nối vòng liền nhịp. */
+export function renderJingleBells(cycle: number): RenderedSong {
+  return renderSong(JINGLE_BELLS, { seed: 1000 + cycle * 7919 });
 }

@@ -55,7 +55,7 @@ export function PublicFooter() {
     <footer className="pub-footer">
       <div className="pub-footer-inner">
         <div className="pub-footer-brand">
-          <Logo variant="white" height={22} />
+          <Logo variant="color" height={22} />
           <p>{CAMPAIGN.name}</p>
         </div>
         <nav aria-label="Liên kết chương trình" className="pub-footer-links">

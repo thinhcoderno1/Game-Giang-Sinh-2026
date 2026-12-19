@@ -37,6 +37,27 @@ test('Landing V2: teaser, CTA đăng ký/đăng nhập, thể lệ; không có �
   await noHorizontalOverflow(page);
 });
 
+test('Hero Noel: DATO tự lặp hành trình và hỗ trợ giảm chuyển động', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.locator('.pl-hero');
+  const board = hero.locator('.pl-journey-board');
+  const finish = board.locator('.pl-journey-finish');
+  await expect(hero.getByRole('heading', { name: 'Hành trình cùng DATO' })).toHaveCount(0);
+  await expect(hero.getByText('Vượt ải, tích điểm nhận quà theo mốc.', { exact: false })).toHaveCount(0);
+  await expect(hero.getByRole('button', { name: 'Xem lại' })).toHaveCount(0);
+  await board.scrollIntoViewIfNeeded();
+  await expect(board.locator('.pl-journey-stop[data-reached]').first()).toHaveAttribute('data-reached', 'true');
+  await expect(finish).toHaveAttribute('data-reached', 'true');
+  await expect(board.locator('[data-reached=true]')).toHaveCount(8);
+  await noHorizontalOverflow(page);
+
+  await expect(board.locator('[data-reached=true]')).toHaveCount(0);
+  await expect(board.locator('.pl-journey-stop[data-reached]').first()).toHaveAttribute('data-reached', 'true');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(board.locator('[data-reached=true]')).toHaveCount(0);
+});
+
 test('Bản đồ / hướng dẫn chỉ sau đăng nhập', async ({ page }) => {
   await page.goto('/game');
   await page.waitForURL((u) => u.pathname !== '/game');
@@ -112,6 +133,8 @@ test('Kho quà cuối: lượt đủ 240 điểm + 8 màn → mở → quà vào
   await skipOnboarding(page);
   await devTool(page, { action: 'eligibleRun' });
   await page.goto('/game');
+  await expect(page.getByRole('button', { name: 'Chỉnh âm lượng' })).toBeVisible();
+  await noHorizontalOverflow(page);
   await page.getByRole('link', { name: /Mở kho quà cuối/ }).first().click();
   await page.waitForURL(/\/treasure$/);
   await page.getByRole('button', { name: /Mở kho quà/ }).click();

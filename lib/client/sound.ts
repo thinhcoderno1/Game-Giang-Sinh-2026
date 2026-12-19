@@ -1,19 +1,17 @@
 'use client';
 /**
  * Âm thanh TỔNG HỢP bằng Web Audio API (do code tạo, không dùng file ghi âm / file có bản quyền).
- * - Không phát nhạc nền trước khi người dùng tương tác (chính sách autoplay của trình duyệt).
- * - Nhạc nền và hiệu ứng bật/tắt + âm lượng riêng, ghi nhớ trong localStorage (`dq_sound_v2`).
- * - Nhạc nền: bộ lập lịch "lookahead" theo AudioContext.currentTime (xem `./music.ts`), fade vào/ra ~1.5s,
- *   tạm dừng khi tab bị ẩn, có chế độ "tập trung" (giảm âm lượng khi đang giải đố).
+ * - Tự phát nhạc nền khi trình duyệt cho phép, dùng chung trình phát giữa các trang.
+ * - Lưu âm lượng và trạng thái hiệu ứng trong localStorage (`dq_sound_v2`).
+ * - Lập lịch theo AudioContext.currentTime, có chế độ giảm âm lượng khi đang giải đố.
  * - Không có AudioContext → mọi hàm là no-op im lặng.
  */
 import {
   collectDue,
   midiToFreq,
   mulberry32,
-  PLAYLIST,
-  renderPlaylistEntry,
-  type NoteEvent,
+  renderJingleBells,
+  type DueEvent,
   type RenderedSong,
   type SchedulerState,
 } from './music';
@@ -38,9 +36,8 @@ export type Sfx =
   | 'common';
 
 export interface SoundPrefs {
-  music: boolean;
   sfx: boolean;
-  /** 0..100 */
+  /** 5..100 */
   musicVolume: number;
   /** 0..100 */
   sfxVolume: number;
@@ -50,11 +47,12 @@ export interface SoundPrefs {
 
 export const PREFS_KEY = 'dq_sound_v2';
 export const LEGACY_PREFS_KEY = 'dq_sound_v1';
-export const DEFAULT_PREFS: Readonly<SoundPrefs> = { music: false, sfx: true, musicVolume: 35, sfxVolume: 70 };
+export const MIN_MUSIC_VOLUME = 5;
+export const DEFAULT_PREFS: Readonly<SoundPrefs> = { sfx: true, musicVolume: 45, sfxVolume: 70 };
 /** Khi đang giải đố, nhạc nền còn 55% âm lượng đã đặt */
 export const FOCUS_DUCK = 0.55;
 export const SFX_THROTTLE_MS = 40;
-export const MUSIC_FADE_SEC = 1.5;
+const MUSIC_FADE_IN_SEC = 0.5;
 
 export function clampVolume(v: unknown, fallback: number): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
@@ -65,13 +63,13 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-/** Chuẩn hóa prefs: ưu tiên dữ liệu v2; nếu không có thì chuyển đổi từ dạng cũ v1 `{music, sfx}`. */
+/** Đọc ưu tiên v2, giữ cài đặt hiệu ứng từ v1 và bỏ trạng thái tắt nhạc kiểu cũ. */
 export function normalizePrefs(v2: unknown, v1?: unknown): SoundPrefs {
   const src = asRecord(v2) ?? asRecord(v1) ?? {};
+  const musicVolume = clampVolume(src.musicVolume, DEFAULT_PREFS.musicVolume);
   return {
-    music: typeof src.music === 'boolean' ? src.music : DEFAULT_PREFS.music,
     sfx: typeof src.sfx === 'boolean' ? src.sfx : DEFAULT_PREFS.sfx,
-    musicVolume: clampVolume(src.musicVolume, DEFAULT_PREFS.musicVolume),
+    musicVolume: musicVolume === 0 ? DEFAULT_PREFS.musicVolume : Math.max(MIN_MUSIC_VOLUME, musicVolume),
     sfxVolume: clampVolume(src.sfxVolume, DEFAULT_PREFS.sfxVolume),
   };
 }
@@ -126,8 +124,6 @@ export function setPrefs(next: Partial<SoundPrefs>): SoundPrefs {
   }
   snapshot = p;
   listeners.forEach((l) => l(p));
-  // setPrefs chỉ được gọi từ thao tác người dùng (bấm nút/kéo thanh trượt) → coi là đã có gesture.
-  if (next.music === true) unlocked = true;
   applyPrefs(p);
   return p;
 }
@@ -145,9 +141,7 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
-let unlocked = false;
 let focused = false;
-let visibilityInstalled = false;
 const lastPlayed = new Map<Sfx, number>();
 
 function ensureCtx(): AudioContext | null {
@@ -175,9 +169,7 @@ function ensureCtx(): AudioContext | null {
     sfxBus.gain.value = volumeToGain(getPrefsSnapshot().sfxVolume);
     sfxBus.connect(master);
     noiseBuf = makeNoise(ctx);
-    installVisibility();
   }
-  if (ctx.state === 'suspended' && !document.hidden) void ctx.resume().catch(() => undefined);
   return ctx;
 }
 
@@ -206,10 +198,7 @@ function glideTo(param: AudioParam, target: number, timeConstant: number): void 
 
 function applyPrefs(p: SoundPrefs): void {
   if (sfxBus) glideTo(sfxBus.gain, volumeToGain(p.sfxVolume), 0.04);
-  if (p.music && unlocked) {
-    if (!player) startMusic();
-    else glideTo(player.out.gain, Math.max(0.0001, musicTargetGain(p, focused)), 0.05);
-  } else if (!p.music) stopMusic();
+  if (player) glideTo(player.out.gain, musicTargetGain(p, focused), 0.05);
 }
 
 // ───────────────────────────── Khối tổng hợp âm ─────────────────────────────
@@ -304,6 +293,30 @@ function sleighShake(start: number, dur: number, gain: number, dest: AudioNode):
   for (let i = 0; i < n; i++) jingle(start + i * (dur / n), gain * (i % 2 === 0 ? 1 : 0.6), dest, 0.09);
 }
 
+function snare(start: number, level: number, dest: AudioNode): void {
+  if (!ctx || !noiseBuf) return;
+  const source = ctx.createBufferSource();
+  source.buffer = noiseBuf;
+  const body = ctx.createBiquadFilter();
+  body.type = 'bandpass';
+  body.frequency.value = 2300;
+  body.Q.value = 0.8;
+  const envelope = ctx.createGain();
+  envelope.gain.setValueAtTime(0.0001, start);
+  envelope.gain.linearRampToValueAtTime(0.118 * level, start + 0.006);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
+  source.connect(body);
+  body.connect(envelope);
+  envelope.connect(dest);
+  source.start(start, (start * 7.3) % 0.8, 0.14);
+  source.onended = () => {
+    source.disconnect();
+    body.disconnect();
+    envelope.disconnect();
+  };
+  voice(176, start, 0.09, 0.031 * level, dest, { type: 'triangle', glideTo: 113 });
+}
+
 function noiseSweep(start: number, dur: number, from: number, to: number, gain: number, dest: AudioNode): void {
   if (!ctx || !noiseBuf) return;
   const src = ctx.createBufferSource();
@@ -355,6 +368,7 @@ export function play(name: Sfx): void {
   lastPlayed.set(name, nowMs);
   const c = ensureCtx();
   if (!c || !sfxBus) return;
+  if (c.state !== 'running' && !document.hidden) void c.resume().catch(() => undefined);
   const d = sfxBus;
   const t = c.currentTime + 0.01;
   switch (name) {
@@ -460,55 +474,72 @@ const TICK_MS = 50;
 
 interface Player {
   out: GainNode;
-  tone: BiquadFilterNode;
   padLp: BiquadFilterNode;
-  timer: ReturnType<typeof setInterval>;
   state: SchedulerState;
 }
 
 let player: Player | null = null;
-let resumeSongIndex = 0;
-let resumeCycle = 0;
-const songCache = new Map<string, RenderedSong>();
+const songCache = new Map<number, RenderedSong>();
 
-function provideSong(songIndex: number, cycle: number): RenderedSong {
-  const key = `${songIndex}:${cycle}`;
-  let s = songCache.get(key);
+function provideSong(_songIndex: number, cycle: number): RenderedSong {
+  let s = songCache.get(cycle);
   if (!s) {
-    s = renderPlaylistEntry(songIndex, cycle);
+    s = renderJingleBells(cycle);
     if (songCache.size > 3) songCache.clear();
-    songCache.set(key, s);
+    songCache.set(cycle, s);
   }
   return s;
 }
 
-function playNote(ev: NoteEvent, time: number, spb: number, p: Player): void {
+function playNote({ ev, time, spb, gain }: DueEvent, p: Player): void {
   const f = midiToFreq(ev.midi);
   const len = ev.dur * spb;
+  const level = ev.vel * gain;
   switch (ev.inst) {
     case 'lead': { // celesta mềm: sine + bội âm nhỏ, tắt dần
-      const d = Math.min(len * 1.1 + 0.4, 2.2);
-      voice(f, time, d, 0.13 * ev.vel, p.out, { attack: 0.008 });
-      voice(f * 2, time, d * 0.4, 0.03 * ev.vel, p.out, { attack: 0.006 });
-      voice(f * 4, time, d * 0.15, 0.008 * ev.vel, p.out, { attack: 0.004 });
+      const d = Math.min(len + 0.27, 1.95);
+      voice(f, time, d, 0.16 * level, p.out, { attack: 0.008 });
+      voice(f * 2, time, d * 0.4, 0.03 * level, p.out, { attack: 0.006 });
+      voice(f * 4, time, d * 0.15, 0.008 * level, p.out, { attack: 0.004 });
       break;
     }
     case 'pad':
-      voice(f, time, len, 0.02 * ev.vel, p.padLp, { type: 'triangle', attack: 0.25, shape: 'sustain', release: 0.45, detune: -4 });
-      voice(f, time, len, 0.02 * ev.vel, p.padLp, { type: 'triangle', attack: 0.3, shape: 'sustain', release: 0.45, detune: 5 });
+      voice(f, time, len, 0.02 * level, p.padLp, { type: 'triangle', attack: 0.25, shape: 'sustain', release: 0.45, detune: -4 });
+      voice(f, time, len, 0.02 * level, p.padLp, { type: 'triangle', attack: 0.3, shape: 'sustain', release: 0.45, detune: 5 });
       break;
     case 'pluck':
-      voice(f, time, 0.28, 0.035 * ev.vel, p.out, { type: 'triangle', attack: 0.004 });
+      voice(f, time, 0.28, 0.035 * level, p.out, { type: 'triangle', attack: 0.004 });
       break;
     case 'bass':
-      voice(f, time, Math.max(0.3, len), 0.12 * ev.vel, p.out, { attack: 0.01 });
-      voice(f * 2, time, Math.max(0.2, len * 0.5), 0.025 * ev.vel, p.out, { type: 'triangle', attack: 0.01 });
+      voice(f, time, Math.max(0.24, len * 0.82), 0.11 * level, p.out, { attack: 0.027 });
+      voice(f * 2, time, Math.max(0.16, len * 0.46), 0.021 * level, p.out, { type: 'triangle', attack: 0.025 });
       break;
     case 'glock':
-      glock(f, time, Math.min(1.4, len + 0.6), 0.04 * ev.vel, p.out);
+      glock(f, time, Math.min(1.4, len + 0.6), 0.04 * level, p.out);
       break;
     case 'sleigh':
-      jingle(time, 0.022 * ev.vel, p.out, 0.1);
+      jingle(time, 0.022 * level, p.out, 0.1);
+      break;
+    case 'strings':
+      voice(f, time, len, 0.046 * level, p.out, { type: 'triangle', attack: 0.023, shape: 'sustain', release: 0.05 });
+      voice(f * 2, time, len * 0.64, 0.009 * level, p.out, { detune: 4, attack: 0.018 });
+      break;
+    case 'horn':
+      voice(f, time, len, 0.046 * level, p.out, { type: 'triangle', attack: 0.065, shape: 'sustain', release: 0.24 });
+      voice(f, time, len, 0.019 * level, p.out, { type: 'sawtooth', detune: -4, attack: 0.11, shape: 'sustain', release: 0.26 });
+      voice(f * 2, time, len * 0.8, 0.011 * level, p.out, { attack: 0.09, shape: 'sustain', release: 0.18 });
+      break;
+    case 'drum':
+      if (ev.midi === 36) {
+        voice(116, time, 0.19, 0.23 * level, p.out, { glideTo: 47 });
+        voice(930, time, 0.025, 0.026 * level, p.out, { type: 'triangle', glideTo: 480 });
+      } else {
+        voice(f * 1.32, time, 0.19, 0.135 * level, p.out, { glideTo: f * 0.77 });
+        voice(f * 2.1, time, 0.075, 0.022 * level, p.out, { type: 'triangle', glideTo: f * 1.2 });
+      }
+      break;
+    case 'snare':
+      snare(time, level, p.out);
       break;
   }
 }
@@ -517,26 +548,22 @@ function tick(): void {
   const p = player;
   if (!ctx || !p || ctx.state !== 'running') return;
   const now = ctx.currentTime;
-  const { due, state } = collectDue(p.state, now + LOOKAHEAD_SEC, provideSong, PLAYLIST.length);
+  const { due, state } = collectDue(p.state, now + LOOKAHEAD_SEC, provideSong, 1);
   p.state = state;
-  resumeSongIndex = state.songIndex;
-  resumeCycle = state.cycle;
   for (const d of due) {
     // Timer bị trễ (tab bận) → bỏ qua nốt đã quá giờ thay vì phát dồn một lúc
     if (d.time < now - 0.05) continue;
-    playNote(d.ev, d.time, d.spb, p);
+    playNote(d, p);
   }
 }
 
-function startMusic(): void {
-  if (player || !unlocked || typeof document === 'undefined' || document.hidden) return;
-  const c = ensureCtx();
-  if (!c || !master) return;
+function startMusic(c: AudioContext): void {
+  if (player || !master || c.state !== 'running') return;
   const now = c.currentTime;
   const out = c.createGain();
   const tone = c.createBiquadFilter();
   tone.type = 'lowpass';
-  tone.frequency.value = 2600; // lọc thông thấp nhẹ: tròn tiếng, không chói
+  tone.frequency.value = 4600;
   tone.Q.value = 0.4;
   const padLp = c.createBiquadFilter();
   padLp.type = 'lowpass';
@@ -546,57 +573,11 @@ function startMusic(): void {
   out.connect(tone);
   tone.connect(master);
   out.gain.setValueAtTime(0.0001, now);
-  out.gain.linearRampToValueAtTime(Math.max(0.0001, musicTargetGain(getPrefsSnapshot(), focused)), now + MUSIC_FADE_SEC);
-  const state: SchedulerState = { songIndex: resumeSongIndex, cycle: resumeCycle, songStart: now + 0.1, nextEvent: 0 };
-  player = { out, tone, padLp, state, timer: setInterval(tick, TICK_MS) };
+  out.gain.linearRampToValueAtTime(musicTargetGain(getPrefsSnapshot(), focused), now + MUSIC_FADE_IN_SEC);
+  const state: SchedulerState = { songIndex: 0, cycle: 0, songStart: now + 0.1, nextEvent: 0 };
+  player = { out, padLp, state };
+  setInterval(tick, TICK_MS);
   tick();
-}
-
-function stopMusic(fadeSec = MUSIC_FADE_SEC): void {
-  const p = player;
-  if (!p) return;
-  player = null;
-  clearInterval(p.timer);
-  if (ctx) {
-    const now = ctx.currentTime;
-    const param = p.out.gain as AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
-    if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
-    else {
-      const cur = p.out.gain.value;
-      p.out.gain.cancelScheduledValues(now);
-      p.out.gain.setValueAtTime(Math.max(0.0001, cur), now);
-    }
-    p.out.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
-  }
-  // Nốt đã lên lịch (tối đa ~2.5s ngân) vẫn kêu nhỏ dần rồi ngắt hẳn
-  setTimeout(() => {
-    p.out.disconnect();
-    p.tone.disconnect();
-    p.padLp.disconnect();
-  }, (fadeSec + 2.5) * 1000);
-}
-
-function installVisibility(): void {
-  if (visibilityInstalled || typeof document === 'undefined') return;
-  visibilityInstalled = true;
-  document.addEventListener('visibilitychange', () => {
-    if (!ctx) return;
-    if (document.hidden) {
-      // Tab ẩn: tắt dần nhạc rồi tạm dừng AudioContext để tiết kiệm CPU
-      stopMusic(0.3);
-      setTimeout(() => {
-        if (document.hidden && ctx && ctx.state === 'running') void ctx.suspend().catch(() => undefined);
-      }, 400);
-    } else {
-      const resume = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
-      void resume
-        .then(() => {
-          const p = getPrefsSnapshot();
-          if (p.music && unlocked && !document.hidden) startMusic();
-        })
-        .catch(() => undefined);
-    }
-  });
 }
 
 /**
@@ -606,12 +587,14 @@ function installVisibility(): void {
 export function setMusicFocus(isFocused: boolean): void {
   if (focused === isFocused) return;
   focused = isFocused;
-  if (player) glideTo(player.out.gain, Math.max(0.0001, musicTargetGain(getPrefsSnapshot(), focused)), 0.35);
+  if (player) glideTo(player.out.gain, musicTargetGain(getPrefsSnapshot(), focused), 0.35);
 }
 
-/** Gọi sau thao tác đầu tiên của người dùng (pointerdown/keydown) để mở khóa âm thanh và khôi phục nhạc nền nếu đã bật trước đó */
-export function resumeAfterGesture(): void {
-  unlocked = true;
-  if (!ensureCtx()) return;
-  if (getPrefsSnapshot().music) startMusic();
+/** Thử tự phát trên trang đang mở, hoặc tiếp tục khi trình duyệt đã cấp quyền phát. */
+export function startBackgroundMusic(): void {
+  if (typeof document === 'undefined' || document.hidden) return;
+  const c = ensureCtx();
+  if (!c) return;
+  if (c.state === 'running') startMusic(c);
+  else void c.resume().then(() => startMusic(c), () => undefined);
 }

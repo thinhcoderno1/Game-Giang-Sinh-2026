@@ -115,7 +115,7 @@ export default async function RulesPage() {
               <li>Quên mật khẩu: liên hệ bộ phận hỗ trợ InterData. Nhân sự xác minh bạn là chủ tài khoản rồi gửi liên kết đặt lại mật khẩu (dùng 1 lần, có thời hạn).</li>
               <li>Nếu bạn được bạn bè mời, hãy mở đường dẫn mời trước khi đăng ký để lời mời được ghi nhận (xem mục 7).</li>
               <li>
-                <b>Tài khoản Portal InterData</b> chỉ cần khi nhận quà được cấp trực tiếp vào Portal (dịch vụ FREE, thêm SSD, thêm ngày sử dụng).{' '}
+                Dùng <b>tài khoản Portal InterData</b> khi nhập voucher cho dịch vụ đủ điều kiện.{' '}
                 {register ? (
                   <>
                     Chưa có tài khoản? <a href={register} target="_blank" rel="noopener noreferrer">Đăng ký Portal InterData</a>.
@@ -268,9 +268,8 @@ export default async function RulesPage() {
           <section id="su-dung">
             <H2 n={10}>Nhận & sử dụng quà</H2>
             <ul>
-              <li>Quà được lưu trong Kho quà gắn với tài khoản Game. Mã voucher hiển thị trong Kho quà sau khi bạn <b>xác minh tài khoản</b> (mục 2); nhập mã khi đặt hàng trên InterData.</li>
-              <li>Voucher giảm từ 50% trở xuống dùng <b>mã chung</b> cho từng loại quà. Voucher giảm từ 60% trở lên dùng <b>mã riêng</b> cho mỗi lượt trúng, chỉ dùng một lần.</li>
-              <li>Dịch vụ FREE 3 tháng được cấp trực tiếp vào tài khoản Portal: gửi yêu cầu nhận quà kèm <b>email tài khoản Portal InterData</b>. Yêu cầu ở trạng thái <b>“Chờ xác minh”</b> cho tới khi nhân sự InterData đối soát; cần hỗ trợ, liên hệ <a href={support} target="_blank" rel="noopener noreferrer">bộ phận hỗ trợ InterData</a>.</li>
+              <li>Quà được lưu trong <b>Kho quà của tôi</b>. Sau khi xác minh tài khoản, bấm <b>NHẬN QUÀ</b> để voucher được gửi đến email đăng ký.</li>
+              <li>Nhập voucher trên Portal InterData theo hướng dẫn trong email. Nếu không thấy email trong Hộp thư đến, hãy kiểm tra mục <b>Quảng cáo / Spam / Thư rác</b>.</li>
               <li>Quà không chuyển nhượng, không quy đổi thành tiền mặt.</li>
               <li>Không cộng dồn; mỗi đơn hàng dùng tối đa một quyền lợi sự kiện. Mức Giảm tính trên giá gốc của gói đủ điều kiện.</li>
             </ul>

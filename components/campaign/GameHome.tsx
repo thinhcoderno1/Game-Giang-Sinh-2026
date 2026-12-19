@@ -55,7 +55,7 @@ export function GameHome({ d }: { d: Dashboard }) {
           <Info size={18} aria-hidden className="shrink-0" />
           <div>
             <p className="font-bold">{d.user.verificationIssue.message}</p>
-            <p className="mt-0.5 text-sm text-mist">
+            <p className="mt-0.5 text-sm text-quest-muted">
               <a className="underline" href="https://support.interdata.vn/" target="_blank" rel="noopener noreferrer">
                 Liên hệ hỗ trợ InterData
               </a>
@@ -69,13 +69,13 @@ export function GameHome({ d }: { d: Dashboard }) {
           <Info size={18} aria-hidden className="shrink-0" />
           <div>
             <p className="font-semibold">{d.status.reason}</p>
-            {d.status.phase === 'ENDED' && <p className="mt-0.5 text-sm text-mist">Bạn vẫn có thể xem và sử dụng quà trong Kho quà đến hết hạn sử dụng.</p>}
+            {d.status.phase === 'ENDED' && <p className="mt-0.5 text-sm text-quest-muted">Bạn vẫn có thể xem và sử dụng quà trong Kho quà đến hết hạn sử dụng.</p>}
           </div>
         </div>
       )}
       {d.user.participantStatus === 'REVIEW' && (
         <div className="g-banner mb-4" role="status">
-          <ShieldCheck size={18} aria-hidden className="shrink-0 text-signal" />
+          <ShieldCheck size={18} aria-hidden className="shrink-0 text-brand-600" />
           <p className="text-sm">
             Tài khoản của bạn đang được InterData xác minh an toàn — bạn vẫn chơi bình thường. Quà cột mốc được ghi nhận với trạng thái “Đang xác minh”; kho quà cuối sẽ mở sau khi xác minh xong.
           </p>
@@ -91,7 +91,7 @@ export function GameHome({ d }: { d: Dashboard }) {
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
                 Màn {nextLevel.level}: {nextLevel.name}
               </h1>
-              <p className="mt-0.5 text-sm text-mist">
+              <p className="mt-0.5 text-sm text-quest-muted">
                 Tiếp theo: {nextChallenge.name}
               </p>
             </>
@@ -100,7 +100,7 @@ export function GameHome({ d }: { d: Dashboard }) {
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
                 Bạn đã hoàn thành {POINTS.totalChallenges}/{POINTS.totalChallenges} màn!
               </h1>
-              <p className="mt-0.5 text-sm text-mist">Kho quà cuối của lượt này đã mở khóa.</p>
+              <p className="mt-0.5 text-sm text-quest-muted">Kho quà cuối của lượt này đã mở khóa.</p>
             </>
           ) : run ? (
             <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
@@ -111,21 +111,21 @@ export function GameHome({ d }: { d: Dashboard }) {
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
                 {d.status.phase === 'ENDED' || d.status.state === 'ENDED' ? 'Chương trình đã kết thúc' : 'Hành trình sắp bắt đầu'}
               </h1>
-              <p className="mt-0.5 text-sm text-mist">{d.status.reason ?? 'Chương trình chưa mở.'} Bạn đã có tài khoản — quay lại khi chương trình mở để nhận lượt chơi.</p>
+              <p className="mt-0.5 text-sm text-quest-muted">{d.status.reason ?? 'Chương trình chưa mở.'} Bạn đã có tài khoản — quay lại khi chương trình mở để nhận lượt chơi.</p>
             </>
           ) : d.runs.available > 0 ? (
             <>
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
                 NHIỀU PHẦN QUÀ ĐANG CHỜ BẠN
               </h1>
-              <p className="mt-0.5 text-sm text-mist">Lượt chơi chỉ được tính khi bạn bấm “Bắt đầu lượt chơi”.</p>
+              <p className="mt-0.5 text-sm text-quest-muted">Lượt chơi chỉ được tính khi bạn bấm “Bắt đầu lượt chơi”.</p>
             </>
           ) : (
             <>
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
                 Bạn đã dùng hết lượt chơi
               </h1>
-              <p className="mt-0.5 text-sm text-mist">{REFERRAL.message} — mỗi lượt mới là bộ đề hoàn toàn mới.</p>
+              <p className="mt-0.5 text-sm text-quest-muted">{REFERRAL.message} — mỗi lượt mới là bộ đề hoàn toàn mới.</p>
             </>
           )}
         </div>
@@ -136,7 +136,7 @@ export function GameHome({ d }: { d: Dashboard }) {
                 {nextChallenge?.status === 'IN_PROGRESS' ? 'Tiếp tục chơi' : 'Chơi tiếp'} <ArrowRight size={20} aria-hidden />
               </Link>
             ) : (
-              <span className="text-sm text-fog">{blockedReason}</span>
+              <span className="text-sm text-quest-muted">{blockedReason}</span>
             )
           ) : run && run.finalEligible ? (
             <Link href={`/game/${run.runId}/treasure`} className="btn btn-gold btn-hero w-full sm:w-auto">
@@ -158,7 +158,7 @@ export function GameHome({ d }: { d: Dashboard }) {
             <h2 id="map-title" className="text-lg font-bold">
               Bản đồ hành trình
             </h2>
-            <Link href="/game/tutorial" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-signal hover:underline">
+            <Link href="/game/tutorial" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-brand-600 hover:underline">
               <BookOpen size={16} aria-hidden /> Xem lại hướng dẫn
             </Link>
           </div>
@@ -184,7 +184,7 @@ export function GameHome({ d }: { d: Dashboard }) {
                 <h2 id="vault-title" className="font-bold">
                   Kho quà cuối
                 </h2>
-                <p className="text-xs text-mist">
+                <p className="text-xs text-quest-muted">
                   {run?.finalEligible
                     ? 'Đã mở khóa cho lượt này — mỗi lượt đủ điều kiện nhận 1 phần quà.'
                     : `Cần ${POINTS.finalThreshold} điểm và đủ ${POINTS.totalChallenges}/${POINTS.totalChallenges} màn trong cùng một lượt.`}
@@ -207,10 +207,10 @@ export function GameHome({ d }: { d: Dashboard }) {
               Lượt chơi & mời bạn
             </h2>
             <div className="mt-2 flex items-center gap-3">
-              <Ticket size={28} className="text-signal" aria-hidden />
+              <Ticket size={28} className="text-brand-600" aria-hidden />
               <p>
-                <span className="text-2xl font-extrabold tabular-nums">{d.runs.available}</span> <span className="text-mist">lượt còn lại</span>
-                <span className="block text-xs text-fog">
+                <span className="text-2xl font-extrabold tabular-nums">{d.runs.available}</span> <span className="text-quest-muted">lượt còn lại</span>
+                <span className="block text-xs text-quest-muted">
                   Đã dùng {d.runs.used}/{d.runs.total}
                   {d.runs.fromReferral > 0 ? ` · ${d.runs.fromReferral} lượt từ mời bạn` : ''}
                   {run ? ` · đang chơi lượt #${run.runNumber}` : ''}
@@ -228,7 +228,7 @@ export function GameHome({ d }: { d: Dashboard }) {
                 {ref.progressToNext}/{ref.perExtraRun}
               </span>
             </div>
-            <p className="mt-1 text-xs text-fog">
+            <p className="mt-1 text-xs text-quest-muted">
               Hợp lệ {ref.qualified} · Đang chờ {ref.pending} · Đang xác minh {ref.review}
             </p>
             <Link href="/invite" className="btn btn-secondary mt-3 w-full">
@@ -237,21 +237,21 @@ export function GameHome({ d }: { d: Dashboard }) {
           </section>
 
           <Link href="/rewards" className="rack flex items-center gap-3 p-4 hover:border-gold-400/60 sm:p-5">
-            <Gift size={26} className="text-gold-400" aria-hidden />
+            <Gift size={26} className="text-quest-amber" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block font-bold">Kho quà của tôi</span>
-              <span className="block text-xs text-mist">
+              <span className="block text-xs text-quest-muted">
                 {d.rewardCounts.total} quà · {d.rewardCounts.available} chưa dùng{d.rewardCounts.review ? ` · ${d.rewardCounts.review} đang xác minh` : ''}
               </span>
             </span>
-            <ArrowRight size={18} className="text-fog" aria-hidden />
+            <ArrowRight size={18} className="text-quest-muted" aria-hidden />
           </Link>
 
           <details className="rack p-4 text-sm sm:p-5">
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-bold">
-              <BookOpen size={16} className="text-gold-400" aria-hidden /> Cách chơi
+              <BookOpen size={16} className="text-quest-amber" aria-hidden /> Cách chơi
             </summary>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-mist">
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-quest-muted">
               <li>
                 {LEVELS.length} màn, mỗi màn 1 minigame. Chơi theo thứ tự; màn sau mở khi xong màn trước.
               </li>
@@ -280,9 +280,9 @@ export function GameHome({ d }: { d: Dashboard }) {
                 {d.completedRuns.map((r) => (
                   <li key={r.id} className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2">
-                      <Trophy size={16} className="text-gold-400" aria-hidden /> Lượt #{r.runNumber}
+                      <Trophy size={16} className="text-quest-amber" aria-hidden /> Lượt #{r.runNumber}
                     </span>
-                    <span className="text-right text-mist">{r.finalReward ?? RUN_STATUS_VI[r.status] ?? r.status}</span>
+                    <span className="text-right text-quest-muted">{r.finalReward ?? RUN_STATUS_VI[r.status] ?? r.status}</span>
                   </li>
                 ))}
               </ul>
@@ -290,7 +290,7 @@ export function GameHome({ d }: { d: Dashboard }) {
           )}
 
           <div className="hidden justify-center pt-2 lg:flex" aria-hidden>
-            <Dato kind="def" pose="idle" size={120} />
+            <Dato kind="def" pose="idle" size={120} glow={false} animate={false} />
           </div>
         </div>
       </div>

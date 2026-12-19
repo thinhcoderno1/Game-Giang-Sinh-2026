@@ -5,28 +5,9 @@ import { useMemo, useState } from 'react';
 import { Crown, Gem, Gift, Sparkles } from 'lucide-react';
 import { api } from '@/lib/client/api';
 import { useToast } from '@/components/ui/Toast';
-import { CopyButton } from './CopyButton';
+import { VOUCHER_INBOX_HINT } from '@/lib/rewards/delivery';
+import type { PublicReward } from '@/lib/services/rewards';
 import { verifyHref } from './VerifyNotice';
-
-export interface RewardItem {
-  id: string;
-  name: string;
-  tier: string;
-  kind: string;
-  source: string;
-  status: string;
-  conditions: string;
-  grantedAt: string;
-  expiresAt: string;
-  voucherCode: string | null;
-  /** SHARED = mã chung; UNIQUE = mã riêng; NONE = không dùng mã */
-  codeMode: 'SHARED' | 'UNIQUE' | 'NONE';
-  /** READY | LOCKED (cần xác minh) | PENDING (đang chuẩn bị mã) | NONE */
-  codeStatus: 'READY' | 'LOCKED' | 'PENDING' | 'NONE';
-  /** Quà cấp vào tài khoản Portal → cần email Portal + chờ InterData xác minh */
-  needsPortal: boolean;
-  redemption: { state: string; orderRef: string | null; portalEmail: string | null; updatedAt: string; operatorNote: string | null } | null;
-}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STATE_VI: Record<string, string> = { PENDING: 'Chờ xử lý', VERIFIED: 'Đang xử lý', PROCESSING: 'Đang xử lý', REDEEMED: 'Đã sử dụng', REJECTED: 'Bị từ chối' };
@@ -50,9 +31,10 @@ const TIER_STYLE: Record<string, { color: string; icon: typeof Gift; label: stri
 };
 const fmt = (s: string) => new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-export function RewardsClient({ items, portalRegisterUrl, verified }: { items: RewardItem[]; portalRegisterUrl: string | null; verified: boolean }) {
+export function RewardsClient({ items, portalRegisterUrl, verified }: { items: PublicReward[]; portalRegisterUrl: string | null; verified: boolean }) {
   const [tab, setTab] = useState<(typeof GROUPS)[number]['key']>('AVAILABLE');
-  const [redeeming, setRedeeming] = useState<RewardItem | null>(null);
+  const [redeeming, setRedeeming] = useState<PublicReward | null>(null);
+  const [receivingId, setReceivingId] = useState<string | null>(null);
   const [orderRef, setOrderRef] = useState('');
   const [note, setNote] = useState('');
   const [portalEmail, setPortalEmail] = useState('');
@@ -63,6 +45,16 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: R
   const groupOf = (s: string) => (['AVAILABLE', 'REVIEW', 'REDEEMING', 'REDEEMED', 'EXPIRED'].includes(s) ? s : 'OTHER');
   const counts = useMemo(() => Object.fromEntries(GROUPS.map((g) => [g.key, items.filter((i) => groupOf(i.status) === g.key).length])), [items]);
   const list = items.filter((i) => groupOf(i.status) === tab);
+
+  const receive = async (id: string) => {
+    if (receivingId) return;
+    setReceivingId(id);
+    const r = await api(`/api/rewards/${id}/receive`, { method: 'POST' });
+    setReceivingId(null);
+    if (!r.ok) return toast(r.error.message, 'error');
+    toast('Đã gửi voucher đến email đăng ký của bạn.', 'success');
+    router.refresh();
+  };
 
   const submit = async () => {
     if (!redeeming || busy) return;
@@ -105,7 +97,7 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: R
         ))}
       </div>
       {list.length === 0 ? (
-        <p className="rack p-6 text-center text-mist">Chưa có quà ở mục này. Hoàn thành các màn để tích điểm và mở các cột mốc quà!</p>
+        <p className="rack p-6 text-center text-quest-muted">Chưa có quà ở mục này. Hoàn thành các màn để tích điểm và mở các cột mốc quà!</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {list.map((r) => {
@@ -114,43 +106,48 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: R
               <li key={r.id} className="rack flex flex-col p-4" style={{ borderLeft: `4px solid ${t.color}` }}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-xs text-mist">{SOURCE_VI[r.source] ?? r.source}</p>
+                    <p className="text-xs text-quest-muted">{SOURCE_VI[r.source] ?? r.source}</p>
                     <h3 className="text-lg font-bold">{r.name}</h3>
                   </div>
                   <span className="chip shrink-0" style={{ color: t.color }}><t.icon size={12} /> {t.label}</span>
                 </div>
-                <p className="mt-2 text-sm text-mist">{r.conditions}</p>
-                <p className="mt-2 text-xs text-fog">Nhận: {fmt(r.grantedAt)} · Hạn dùng: {fmt(r.expiresAt)}</p>
-                {r.voucherCode && (
-                  <div className="mt-3 rounded-lg bg-night-950 p-2">
-                    <p className="text-xs text-mist">{r.codeMode === 'UNIQUE' ? 'Mã riêng của bạn — chỉ dùng một lần, không chia sẻ' : 'Mã voucher'}</p>
-                    <div className="mt-1 flex items-center gap-2">
-                      <code className="flex-1 break-all font-mono text-lg text-gold-300">{r.voucherCode}</code>
-                      <CopyButton text={r.voucherCode} label="Sao chép mã" className="btn btn-ghost !min-h-9 text-sm" />
-                    </div>
-                    {r.codeMode !== 'NONE' && <p className="mt-1 text-xs text-fog">Nhập mã này khi đặt hàng / gia hạn trên InterData.</p>}
+                <p className="mt-2 text-sm text-quest-muted">{r.conditions}</p>
+                <p className="mt-2 text-xs text-quest-muted">Nhận: {fmt(r.grantedAt)} · Hạn dùng: {fmt(r.expiresAt)}</p>
+                {r.voucherDelivery === 'SENT' && (
+                  <div className="mt-3 rounded-lg bg-quest-canvas p-2 text-sm" role="status">
+                    <p className="font-semibold">Đã gửi voucher đến email đăng ký.</p>
+                    <p className="mt-1 text-quest-muted">{VOUCHER_INBOX_HINT}</p>
                   </div>
                 )}
-                {r.codeStatus === 'PENDING' && r.status === 'AVAILABLE' && (
-                  <p className="mt-3 rounded-lg bg-night-950 p-2 text-sm text-gold-300">InterData đang chuẩn bị mã voucher cho quà này — mã sẽ hiện ở đây, bạn không cần làm gì thêm.</p>
+                {r.voucherDelivery === 'PENDING' && r.status === 'AVAILABLE' && (
+                  <p className="mt-3 rounded-lg bg-quest-canvas p-2 text-sm text-quest-amber">InterData đang chuẩn bị mã voucher. Hãy quay lại Kho quà để nhận khi mã đã sẵn sàng.</p>
                 )}
                 {r.status === 'REVIEW' && (
-                  <p className="mt-2 rounded-lg bg-night-950 p-2 text-sm text-gold-300">Đang xác minh — quà được giữ cho bạn và sẽ sẵn sàng sau khi InterData hoàn tất kiểm tra tài khoản.</p>
+                  <p className="mt-2 rounded-lg bg-quest-canvas p-2 text-sm text-quest-amber">Đang xác minh — quà được giữ cho bạn và sẽ sẵn sàng sau khi InterData hoàn tất kiểm tra tài khoản.</p>
                 )}
                 {r.redemption && (
                   <p className="mt-2 text-sm">
                     Yêu cầu: <b>{(r.needsPortal ? PORTAL_STATE_VI : STATE_VI)[r.redemption.state] ?? r.redemption.state}</b>
-                    {r.redemption.portalEmail && <span className="block text-mist">Tài khoản Portal: {r.redemption.portalEmail}</span>}
+                    {r.redemption.portalEmail && <span className="block text-quest-muted">Tài khoản Portal: {r.redemption.portalEmail}</span>}
                     {r.redemption.orderRef && ` · Đơn ${r.redemption.orderRef}`}
-                    {r.redemption.operatorNote && <span className="block text-mist">Ghi chú: {r.redemption.operatorNote}</span>}
+                    {r.redemption.operatorNote && <span className="block text-quest-muted">Ghi chú: {r.redemption.operatorNote}</span>}
                   </p>
                 )}
                 <div className="mt-auto pt-3">
-                  {r.status === 'AVAILABLE' && r.kind !== 'ACCESS' && (r.codeMode === 'NONE' || !verified) && (
+                  {r.voucherDelivery === 'READY' && (
+                    verified ? (
+                      <button type="button" className="btn btn-go w-full sm:w-auto" onClick={() => receive(r.id)} disabled={!!receivingId} aria-busy={receivingId === r.id}>
+                        {receivingId === r.id ? 'Đang gửi…' : 'NHẬN QUÀ'}
+                      </button>
+                    ) : (
+                      <Link href={verifyHref('/rewards')} prefetch={false} className="btn btn-go w-full sm:w-auto">Xác minh tài khoản để nhận quà</Link>
+                    )
+                  )}
+                  {r.status === 'AVAILABLE' && r.kind !== 'ACCESS' && r.voucherDelivery === null && (
                     verified ? (
                       <button className="btn btn-go w-full sm:w-auto" onClick={() => setRedeeming(r)}>Gửi yêu cầu nhận quà</button>
                     ) : (
-                      <Link href={verifyHref('/rewards')} prefetch={false} className="btn btn-go w-full sm:w-auto">{r.codeMode === 'NONE' ? 'Xác minh tài khoản để nhận quà' : 'Xác minh tài khoản để xem mã'}</Link>
+                      <Link href={verifyHref('/rewards')} prefetch={false} className="btn btn-go w-full sm:w-auto">Xác minh tài khoản để nhận quà</Link>
                     )
                   )}
                 </div>
@@ -161,10 +158,10 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: R
       )}
 
       {redeeming && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-night-950/80 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="rd-title">
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-quest-ink/55 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="rd-title">
           <div className="rack w-full max-w-md p-5">
             <h2 id="rd-title" className="text-lg font-bold">Yêu cầu nhận: {redeeming.name}</h2>
-            <p className="mt-2 text-sm text-mist">
+            <p className="mt-2 text-sm text-quest-muted">
               {redeeming.needsPortal
                 ? 'Quà này được cấp trực tiếp vào tài khoản Portal InterData. Nhập email tài khoản Portal của bạn — nhân sự InterData sẽ đối soát thủ công rồi cấp quà. Yêu cầu ở trạng thái “Chờ xác minh” cho tới khi được xác minh.'
                 : 'Hiện chưa kết nối tự động với hệ thống đơn hàng. Yêu cầu sẽ vào hàng đợi để nhân viên InterData kiểm tra điều kiện và xử lý trên Portal. Mỗi đơn hàng chỉ áp dụng một quyền lợi sự kiện.'}
@@ -182,16 +179,16 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: R
                   maxLength={254}
                   aria-invalid={!!emailErr}
                   aria-describedby={emailErr ? 'portalEmail-err' : 'portalEmail-hint'}
-                  className="mt-1 w-full rounded-lg border border-signal/20 bg-night-950 px-3 py-2.5"
+                  className="mt-1 w-full rounded-lg border border-brand-500/20 bg-quest-canvas px-3 py-2.5"
                   placeholder="email-dang-ky-portal@vidu.com"
                 />
                 {emailErr ? (
-                  <p id="portalEmail-err" className="mt-1 text-sm text-noel-400">{emailErr}</p>
+                  <p id="portalEmail-err" className="mt-1 text-sm text-noel-600">{emailErr}</p>
                 ) : (
-                  <p id="portalEmail-hint" className="mt-1 text-xs text-fog">
+                  <p id="portalEmail-hint" className="mt-1 text-xs text-quest-muted">
                     Chưa có tài khoản Portal?{' '}
                     {portalRegisterUrl ? (
-                      <a href={portalRegisterUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-signal underline">Đăng ký tài khoản Portal InterData</a>
+                      <a href={portalRegisterUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-600 underline">Đăng ký tài khoản Portal InterData</a>
                     ) : (
                       <span>Đăng ký trên Portal InterData rồi quay lại gửi yêu cầu.</span>
                     )}
@@ -200,9 +197,9 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: R
               </>
             )}
             <label className="mt-4 block text-sm font-semibold" htmlFor="orderRef">Mã đơn hàng Portal (nếu đã có)</label>
-            <input id="orderRef" value={orderRef} onChange={(e) => setOrderRef(e.target.value)} maxLength={40} className="mt-1 w-full rounded-lg border border-signal/20 bg-night-950 px-3 py-2.5" placeholder="VD: 123456" autoComplete="off" />
+            <input id="orderRef" value={orderRef} onChange={(e) => setOrderRef(e.target.value)} maxLength={40} className="mt-1 w-full rounded-lg border border-brand-500/20 bg-quest-canvas px-3 py-2.5" placeholder="VD: 123456" autoComplete="off" />
             <label className="mt-3 block text-sm font-semibold" htmlFor="note">Ghi chú (gói muốn dùng…)</label>
-            <textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={3} className="mt-1 w-full rounded-lg border border-signal/20 bg-night-950 px-3 py-2" />
+            <textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={3} className="mt-1 w-full rounded-lg border border-brand-500/20 bg-quest-canvas px-3 py-2" />
             <div className="mt-4 flex justify-end gap-2">
               <button className="btn btn-ghost" onClick={() => setRedeeming(null)}>Hủy</button>
               <button className="btn btn-primary" onClick={submit} disabled={busy} aria-busy={busy}>{busy ? 'Đang gửi…' : 'Gửi yêu cầu'}</button>

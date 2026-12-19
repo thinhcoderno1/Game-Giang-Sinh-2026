@@ -17,11 +17,11 @@ export const metadata: Metadata = { title: 'Mời bạn bè', robots: { index: f
 export const dynamic = 'force-dynamic';
 
 const STATUS_VI: Record<string, { label: string; cls: string }> = {
-  PENDING: { label: 'Chờ bạn ấy xác minh tài khoản', cls: 'text-mist' },
-  VERIFIED: { label: 'Chờ hoàn thành màn 1', cls: 'text-signal' },
-  QUALIFIED: { label: 'Hợp lệ', cls: 'text-pine-300' },
-  REVIEW: { label: 'Đang xác minh', cls: 'text-gold-300' },
-  REJECTED: { label: 'Không hợp lệ', cls: 'text-noel-400' },
+  PENDING: { label: 'Chờ bạn ấy xác minh tài khoản', cls: 'text-quest-muted' },
+  VERIFIED: { label: 'Chờ hoàn thành màn 1', cls: 'text-brand-600' },
+  QUALIFIED: { label: 'Hợp lệ', cls: 'text-pine-600' },
+  REVIEW: { label: 'Đang xác minh', cls: 'text-quest-amber' },
+  REJECTED: { label: 'Không hợp lệ', cls: 'text-noel-600' },
 };
 
 const STEPS = [
@@ -49,36 +49,36 @@ export default async function InvitePage() {
             <div className="min-w-0 flex-1">
               <p className="rack-label">Mời bạn bè</p>
               <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{REFERRAL.message}</h1>
-              <p className="mt-2 text-sm text-mist">
+              <p className="mt-2 text-sm text-quest-muted">
                 Cứ đủ {per} bạn hợp lệ, bạn nhận thêm 1 lượt chơi — một hành trình {POINTS.totalChallenges} màn với đề hoàn toàn mới, chơi được ngay trong ngày. Không giới hạn số lượt. Không có quà cho số lượng mời trung gian.
               </p>
             </div>
             <span className="hidden sm:block">
-              <Dato kind="love" pose="present" size={120} />
+              <Dato kind="love" pose="present" size={120} glow={false} animate={false} />
             </span>
           </div>
 
           <h2 className="mt-5 text-sm font-bold">Một người bạn được tính hợp lệ khi:</h2>
           <ol className="mt-2 grid gap-2 sm:grid-cols-2">
             {STEPS.map((st, k) => (
-              <li key={k} className="flex items-start gap-2.5 rounded-xl border border-night-500/60 bg-night-950/60 p-3 text-sm">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-500 text-xs font-bold">{k + 1}</span>
+              <li key={k} className="flex items-start gap-2.5 rounded-xl border border-quest-line/60 bg-quest-canvas/60 p-3 text-sm">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-500 text-xs font-bold text-white">{k + 1}</span>
                 <span className="flex-1">{st.text}</span>
-                <st.icon size={18} className="shrink-0 text-signal" aria-hidden />
+                <st.icon size={18} className="shrink-0 text-brand-600" aria-hidden />
               </li>
             ))}
           </ol>
 
-          <div className="mt-5 rounded-xl bg-night-950 p-3">
-            <p className="text-xs text-mist">Link giới thiệu của bạn</p>
-            <p className="break-all font-mono text-gold-300">{link}</p>
+          <div className="mt-5 rounded-xl bg-quest-canvas p-3">
+            <p className="text-xs text-quest-muted">Link giới thiệu của bạn</p>
+            <p className="break-all font-mono text-quest-amber">{link}</p>
           </div>
           <div className="mt-3">
             <ShareButtons link={link} text="Cùng mình vượt ải Giáng sinh với DATO và săn quà VPS từ InterData!" />
           </div>
 
           <div className="mt-6 flex items-center gap-3">
-            <Ticket size={26} className="text-signal" aria-hidden />
+            <Ticket size={26} className="text-brand-600" aria-hidden />
             <div className="flex-1">
               <div className="flex items-baseline justify-between">
                 <p className="text-sm font-semibold">Tiến độ tới lượt tiếp theo</p>
@@ -95,13 +95,13 @@ export default async function InvitePage() {
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
-              { l: 'Hợp lệ', v: s.qualified, icon: CircleCheck, c: 'text-pine-300' },
-              { l: 'Đang chờ', v: s.pending, icon: Hourglass, c: 'text-signal' },
-              { l: 'Đang xác minh', v: s.review, icon: ShieldCheck, c: 'text-gold-300' },
-              { l: 'Lượt đã nhận', v: s.extraRunsEarned, icon: Ticket, c: 'text-snow' },
+              { l: 'Hợp lệ', v: s.qualified, icon: CircleCheck, c: 'text-pine-600' },
+              { l: 'Đang chờ', v: s.pending, icon: Hourglass, c: 'text-brand-600' },
+              { l: 'Đang xác minh', v: s.review, icon: ShieldCheck, c: 'text-quest-amber' },
+              { l: 'Lượt đã nhận', v: s.extraRunsEarned, icon: Ticket, c: 'text-quest-ink' },
             ].map((x) => (
-              <div key={x.l} className="rounded-xl border border-night-500/50 bg-night-700/60 p-3">
-                <p className="flex items-center gap-1.5 text-xs text-mist">
+              <div key={x.l} className="rounded-xl border border-quest-line/50 bg-quest-tint/60 p-3">
+                <p className="flex items-center gap-1.5 text-xs text-quest-muted">
                   <x.icon size={13} className={x.c} aria-hidden /> {x.l}
                 </p>
                 <p className="mt-0.5 text-2xl font-extrabold tabular-nums">{x.v}</p>
@@ -113,16 +113,16 @@ export default async function InvitePage() {
           <p className="rack-label">Mã QR</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qrSrc} alt={`Mã QR link giới thiệu ${s.code}`} className="mt-3 h-48 w-48 rounded-xl" />
-          <p className="mt-2 font-mono text-lg tracking-[0.3em] text-gold-300">{s.code}</p>
-          <p className="mt-2 text-xs text-fog">Bạn bè quét mã để mở link giới thiệu của bạn.</p>
+          <p className="mt-2 font-mono text-lg tracking-[0.3em] text-quest-amber">{s.code}</p>
+          <p className="mt-2 text-xs text-quest-muted">Bạn bè quét mã để mở link giới thiệu của bạn.</p>
         </section>
       </div>
       <section className="rack mt-4 p-5">
         <h2 className="text-lg font-bold">Lịch sử giới thiệu</h2>
         {s.history.length === 0 ? (
-          <p className="mt-2 text-sm text-mist">Chưa có ai đăng ký qua link của bạn.</p>
+          <p className="mt-2 text-sm text-quest-muted">Chưa có ai đăng ký qua link của bạn.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-night-600">
+          <ul className="mt-3 divide-y divide-quest-line">
             {s.history.map((h) => (
               <li key={h.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <span className="min-w-0 truncate">{h.invitee}</span>
@@ -131,7 +131,7 @@ export default async function InvitePage() {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-xs text-fog">
+        <p className="mt-3 text-xs text-quest-muted">
           Lượt mời được tính khi bạn được mời hoàn thành màn 1 và xác minh tài khoản bằng Google. Không tính lượt click, tài khoản đã có từ trước hoặc tự giới thiệu. Một số trường hợp cần xác minh thêm theo thể lệ. Hệ thống không tự động loại chỉ vì dùng chung mạng Internet.
         </p>
       </section>

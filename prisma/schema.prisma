@@ -295,7 +295,7 @@ model RewardDefinition {
   weightBp      Int?         @map("weight_bp")
   quantity      Int?
   isFree        Boolean      @default(false) @map("is_free")
-  /// SHARED (mã chung, giảm ≤50%) | UNIQUE (mỗi lượt trúng 1 mã riêng, giảm ≥60%) | NONE
+  /// SHARED (giảm ≤50%) | UNIQUE (giảm ≥60% hoặc FREE) | NONE
   codeMode      String       @default("NONE") @map("code_mode")
   sortOrder     Int          @default(0) @map("sort_order")
 
@@ -339,8 +339,10 @@ model RewardGrant {
   status             GrantStatus  @default(AVAILABLE)
   grantedAt          DateTime     @default(now()) @map("granted_at") @db.Timestamptz(3)
   expiresAt          DateTime     @map("expires_at") @db.Timestamptz(3)
-  /// Mã voucher cá nhân — chỉ có khi InterData thực sự cấp (operator nhập). Chỉ hiển thị cho chủ sở hữu.
+  /// Mã đã gán cho quà, chỉ dùng phía server.
   voucherCode        String?      @map("voucher_code")
+  voucherEmailStartedAt DateTime? @map("voucher_email_started_at") @db.Timestamptz(3)
+  voucherEmailSentAt    DateTime? @map("voucher_email_sent_at") @db.Timestamptz(3)
   /// Dữ liệu kiểm toán random (quyền đọc hạn chế)
   drawAudit          Json?        @map("draw_audit")
 
@@ -354,9 +356,9 @@ model RewardGrant {
   @@map("reward_grants")
 }
 
-/// Kho mã voucher do Admin nạp. Mã chung (SHARED): 1 dòng/quà, mọi người cùng thấy.
+/// Kho mã voucher do Admin nạp. Mã chung (SHARED): 1 dòng/quà.
 /// Mã riêng (UNIQUE): nhiều dòng; mỗi dòng gán cho đúng 1 quà đã trúng (assigned_grant_id unique) — không chia sẻ/dùng lại.
-/// Mã chỉ hiển thị cho chủ quà đã xác minh tài khoản; không ghi giá trị mã vào audit/log.
+/// Mã chỉ gửi tới email đăng ký đã xác minh; không ghi giá trị mã vào audit/log.
 model RewardCode {
   id              String    @id @default(uuid()) @db.Uuid
   campaignId      String    @map("campaign_id") @db.Uuid

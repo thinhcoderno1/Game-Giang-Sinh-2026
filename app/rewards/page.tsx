@@ -18,9 +18,9 @@ export default async function RewardsPage() {
   return (
     <AppShell userName={displayNameOf(user)} active="rewards">
       <p className="rack-label">Kho quà</p>
-      <h1 className="mb-1 mt-1 text-2xl font-extrabold">Quà của tôi</h1>
-      <p className="mb-5 text-sm text-mist">Quà gắn với tài khoản Game của bạn, không chuyển nhượng, không quy đổi tiền mặt. Giảm theo giá gốc gói đủ điều kiện, không cộng dồn.</p>
-      {verificationGap(user) && items.some((i) => i.status === 'AVAILABLE') && <VerifyNotice returnTo="/rewards" reason="gửi yêu cầu dùng quà" />}
+      <h1 className="mb-1 mt-1 text-2xl font-extrabold">Kho quà của tôi</h1>
+      <p className="mb-5 text-sm text-quest-muted">Bấm <b>NHẬN QUÀ</b> để gửi voucher đến email đăng ký. Quà gắn với tài khoản Game, không chuyển nhượng và không quy đổi thành tiền mặt.</p>
+      {verificationGap(user) && items.some((i) => i.status === 'AVAILABLE') && <VerifyNotice returnTo="/rewards" reason="nhận quà" />}
       <RewardsClient items={items} portalRegisterUrl={getEnv().PORTAL_REGISTER_URL || null} verified={!verificationGap(user)} />
     </AppShell>
   );

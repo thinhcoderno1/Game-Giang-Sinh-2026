@@ -27,11 +27,11 @@ describe('PRIZE-09: cấu hình trọng số (bảng quà v3, 17/12/2026)', () =
     expect(commonWeightBase()).toBe(9480);
     for (const f of FINAL_REWARDS) expect(f.name).not.toMatch(/giảm thêm/i);
   });
-  it('mã: giảm ≥60% → mã riêng; giảm ≤50% → mã chung; dịch vụ FREE → không mã', () => {
+  it('mã: giảm ≥60% và FREE → mã riêng; giảm ≤50% → mã chung', () => {
     const mode = Object.fromEntries([...FINAL_REWARDS, ...MILESTONES].map((f) => [f.code, f.codeMode]));
     for (const c of ['VPS_88', 'VPS_70_1M', 'CLOUD_60_1M']) expect(mode[c]).toBe('UNIQUE');
     for (const c of [...COMMONS, 'MILESTONE_VPS_20', 'MILESTONE_VPS_3M', 'MILESTONE_VPS_35', 'MILESTONE_VPS_45']) expect(mode[c]).toBe('SHARED');
-    for (const f of FINAL_REWARDS.filter((x) => x.isFree)) expect(f.codeMode).toBe('NONE');
+    for (const f of FINAL_REWARDS.filter((x) => x.isFree)) expect(f.codeMode).toBe('UNIQUE');
   });
   it('quà mốc 30/90/150/180', () => {
     expect(MILESTONES.filter((m) => !m.requiresAllLevels).map((m) => [m.points, m.name])).toEqual([

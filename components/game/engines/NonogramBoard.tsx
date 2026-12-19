@@ -62,7 +62,7 @@ export function NonogramBoard({ publicData, state, onChange, disabled, reducedMo
 
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <div role="radiogroup" aria-label="Chế độ chạm" className="flex gap-1 rounded-lg bg-night-950 p-1">
+      <div role="radiogroup" aria-label="Chế độ chạm" className="flex gap-1 rounded-lg bg-quest-canvas p-1">
         {MODES.map((m) => (
           <button
             key={m.id}
@@ -71,8 +71,8 @@ export function NonogramBoard({ publicData, state, onChange, disabled, reducedMo
             aria-checked={mode === m.id}
             title={m.hint}
             onClick={() => setMode(m.id)}
-            className={`rounded-md px-2.5 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal ${
-              mode === m.id ? 'bg-brand-500 text-snow' : 'text-mist hover:bg-night-700'
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+              mode === m.id ? 'bg-brand-500 text-white' : 'text-quest-muted hover:bg-quest-tint'
             }`}
           >
             {m.label}
@@ -81,7 +81,7 @@ export function NonogramBoard({ publicData, state, onChange, disabled, reducedMo
       </div>
 
       <div
-        className={`grid w-full max-w-md rounded-xl border-2 bg-night-950 p-1.5 transition-colors ${solved ? 'border-pine-400' : 'border-signal/25'}`}
+        className={`grid w-full max-w-md rounded-xl border-2 bg-quest-canvas p-1.5 transition-colors ${solved ? 'border-pine-400' : 'border-brand-500/25'}`}
         style={{ gridTemplateColumns: `auto repeat(${n}, minmax(0, 1fr))` }}
       >
         {/* Góc trống + gợi ý cột */}
@@ -91,7 +91,7 @@ export function NonogramBoard({ publicData, state, onChange, disabled, reducedMo
             key={`cc${c}`}
             aria-label={`Cột ${c + 1}: ${clueText(cols[c] ?? []).join(' ')}${status.cols[c] ? ', đã khớp' : ''}`}
             className={`flex flex-col items-center justify-end pb-1 font-mono leading-tight ${small ? 'text-[9px]' : 'text-[11px]'} ${
-              status.cols[c] ? 'text-fog/50 line-through' : 'text-mist'
+              status.cols[c] ? 'text-quest-muted line-through' : 'text-quest-ink'
             }`}
           >
             {clueText(cols[c] ?? []).map((v, k) => (
@@ -107,7 +107,7 @@ export function NonogramBoard({ publicData, state, onChange, disabled, reducedMo
                 role="rowheader"
                 aria-label={`Hàng ${r + 1}: ${clueText(rows[r] ?? []).join(' ')}${status.rows[r] ? ', đã khớp' : ''}`}
                 className={`flex items-center justify-end pr-1.5 font-mono ${small ? 'gap-0.5 text-[9px]' : 'gap-1 text-[11px]'} ${
-                  status.rows[r] ? 'text-fog/50 line-through' : 'text-mist'
+                  status.rows[r] ? 'text-quest-muted line-through' : 'text-quest-ink'
                 }`}
               >
                 {clueText(rows[r] ?? []).map((v, k) => (
@@ -130,15 +130,15 @@ export function NonogramBoard({ publicData, state, onChange, disabled, reducedMo
                     onClick={() => setValue(i, applyMode(v, mode))}
                     onFocus={() => setFocus(i)}
                     onKeyDown={(e) => onKey(e, i)}
-                    className={`relative aspect-square min-w-0 select-none touch-manipulation border-night-600 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal ${
-                      thickRight(c) ? 'border-r-2 border-r-signal/40' : 'border-r'
-                    } ${thickBottom(r) ? 'border-b-2 border-b-signal/40' : 'border-b'} ${c === 0 ? 'border-l' : ''} ${r === 0 ? 'border-t' : ''} ${
-                      v === 1 ? (solved ? 'bg-pine-400' : 'bg-brand-400') : 'bg-night-800'
+                    className={`relative aspect-square min-w-0 select-none touch-manipulation border-quest-line focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                      thickRight(c) ? 'border-r-2 border-r-brand-500/40' : 'border-r'
+                    } ${thickBottom(r) ? 'border-b-2 border-b-brand-500/40' : 'border-b'} ${c === 0 ? 'border-l' : ''} ${r === 0 ? 'border-t' : ''} ${
+                      v === 1 ? (solved ? 'bg-pine-400' : 'bg-brand-400') : 'bg-brand-100'
                     } ${disabled ? 'cursor-default' : 'cursor-pointer hover:brightness-125'} ${reducedMotion ? '' : 'transition-colors duration-100'}`}
                   >
                     {v === 2 && (
                       <svg viewBox="0 0 10 10" className="absolute inset-[22%] h-[56%] w-[56%]" aria-hidden>
-                        <path d="M1 1l8 8M9 1l-8 8" stroke="#8d9bd0" strokeWidth="1.6" strokeLinecap="round" />
+                        <path d="M1 1l8 8M9 1l-8 8" stroke="var(--color-quest-muted)" strokeWidth="1.6" strokeLinecap="round" />
                       </svg>
                     )}
                   </button>
@@ -148,7 +148,7 @@ export function NonogramBoard({ publicData, state, onChange, disabled, reducedMo
           ))}
         </div>
       </div>
-      <p className="text-[11px] text-fog">Phím: mũi tên di chuyển · Enter/Space theo chế độ · F tô · X đánh dấu · Xóa để bỏ</p>
+      <p className="text-[11px] text-quest-muted">Phím: mũi tên di chuyển · Enter/Space theo chế độ · F tô · X đánh dấu · Xóa để bỏ</p>
     </div>
   );
 }

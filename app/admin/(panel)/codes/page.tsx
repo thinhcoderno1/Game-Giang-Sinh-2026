@@ -4,7 +4,7 @@ import { CAN_OPERATE } from '@/lib/admin/rbac';
 import { ImportCodesForm, SharedCodeForm } from '../../_components/CodeForms';
 import { PageTitle } from '../../_components/ui';
 
-/** Quản lý mã voucher: mã chung (giảm ≤50%) và kho mã riêng (giảm ≥60%, mỗi lượt trúng 1 mã) */
+/** Quản lý mã voucher gửi qua email. */
 export default async function Codes() {
   const admin = await getAdmin();
   const rows = await listCodeRewards(admin);
@@ -16,7 +16,7 @@ export default async function Codes() {
     <div className="space-y-6">
       <PageTitle
         title="Mã voucher"
-        sub="Người chơi chỉ thấy mã sau khi xác minh tài khoản. Giá trị mã không ghi vào audit log. Không có thao tác xóa mã đã gán."
+        sub="Voucher được gửi đến email đăng ký khi chủ quà bấm NHẬN QUÀ. Giá trị mã không ghi vào audit log."
       />
       {missing > 0 && (
         <p className="rounded-lg border border-noel-400/40 bg-noel-600/15 p-3 text-sm" role="status">
@@ -39,7 +39,7 @@ export default async function Codes() {
         ))}
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">Mã riêng — quà giảm từ 60% trở lên</h2>
+        <h2 className="text-lg font-bold">Mã riêng — quà giảm từ 60% trở lên và quà FREE</h2>
         <p className="text-sm text-mist">Mỗi lượt trúng nhận một mã riêng từ kho, dùng một lần. Nạp đủ mã trước khi mở chương trình; nếu hết, quà vẫn được trao và mã sẽ tự gán khi nạp thêm.</p>
         {unique.map((r) => (
           <div key={r.rewardCode} className="rack space-y-2 p-4">

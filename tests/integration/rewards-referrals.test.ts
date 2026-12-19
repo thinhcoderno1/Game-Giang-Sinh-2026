@@ -143,7 +143,10 @@ describe('Quà cuối', () => {
   });
 });
 
-describe('Đổi quà', () => {
+describe('Yêu cầu đổi quà thủ công của dữ liệu cũ', () => {
+  beforeEach(async () => {
+    await prisma.rewardDefinition.updateMany({ where: { campaignId, isFree: true }, data: { codeMode: 'NONE' } });
+  });
   it('REDEEM-01: quá hạn / không thuộc sở hữu → từ chối', async () => {
     const a = await makeUser();
     const b = await makeUser();

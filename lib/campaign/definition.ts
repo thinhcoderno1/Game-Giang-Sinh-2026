@@ -7,9 +7,9 @@
  * File này dùng chung client/server: không chứa bí mật.
  */
 
-/** v3 (17/12/2026): bảng quà mốc + kho quà cuối mới theo yêu cầu người quản lý dự án; cấp mã chung/mã riêng. */
-export const CONFIG_VERSION = '2026.12.17-v3';
-export const RULES_VERSION = 'quest-v2';
+/** v4 (19/12/2026): voucher nhận qua email, kể cả quà FREE. */
+export const CONFIG_VERSION = '2026.12.19-v4';
+export const RULES_VERSION = 'quest-v3';
 
 export const CAMPAIGN = {
   slug: 'noel-2026',
@@ -61,9 +61,9 @@ export type RewardKind = 'DISCOUNT' | 'SSD' | 'DAYS' | 'FREE_SERVICE' | 'VOUCHER
 /**
  * Cách cấp mã (quyết định người quản lý 17/12/2026):
  * - SHARED: quà giảm từ 50% trở xuống — mọi người nhận cùng quà dùng CHUNG một mã (Admin nhập mã).
- * - UNIQUE: quà giảm từ 60% trở lên (số lượng có hạn) — mỗi lượt trúng nhận MỘT mã riêng từ kho mã Admin nạp sẵn,
+ * - UNIQUE: quà giảm từ 60% trở lên và quà FREE — mỗi lượt trúng nhận MỘT mã từ kho mã Admin nạp sẵn,
  *   tránh chia sẻ/dùng lại.
- * - NONE: không dùng mã (dịch vụ FREE cấp vào tài khoản Portal; mở khóa kho quà).
+ * - NONE: không dùng mã (mở khóa kho quà hoặc luồng xử lý thủ công cũ).
  */
 export type CodeMode = 'SHARED' | 'UNIQUE' | 'NONE';
 
@@ -104,7 +104,7 @@ export interface FinalRewardDef extends RewardDef {
 }
 
 const FREE_CONDITION =
-  'Dịch vụ 3 tháng, không bắt buộc mua thêm để nhận. Tối đa 1 quà FREE mỗi tài khoản trong toàn sự kiện. Cấp vào tài khoản Portal InterData sau khi nhân sự xác minh. Không tự động gia hạn có phí.';
+  'Dịch vụ 3 tháng, không bắt buộc mua thêm để nhận. Tối đa 1 quà FREE mỗi tài khoản trong toàn sự kiện. Áp dụng voucher trên Portal InterData theo hướng dẫn trong email. Không tự động gia hạn có phí.';
 
 /**
  * Kho quà cuối v3 (17/12/2026). Số lượng theo yêu cầu người quản lý dự án — KHÔNG hiển thị số lượng cho người chơi.
@@ -113,13 +113,13 @@ const FREE_CONDITION =
  * Tổng weight 10000 bp. Quà giới hạn hết suất → phần xác suất đó chuyển sang 4 voucher không giới hạn (giữ cơ chế cũ).
  */
 export const FINAL_REWARDS: FinalRewardDef[] = [
-  { code: 'FREE_CLOUD_PLATINUM', name: 'Cloud Platinum 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 1, weightBp: 10, isFree: true, codeMode: 'NONE', conditions: FREE_CONDITION },
-  { code: 'FREE_VPS_AMD', name: 'VPS AMD 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'NONE', conditions: FREE_CONDITION },
-  { code: 'FREE_VPS_PLATINUM', name: 'VPS Platinum 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'NONE', conditions: FREE_CONDITION },
-  { code: 'FREE_VPS_GOLD', name: 'VPS Gold 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'NONE', conditions: FREE_CONDITION },
-  { code: 'VPS_88', name: 'Voucher VPS giảm 88%', kind: 'VOUCHER', tier: 'EPIC', quantity: 2, weightBp: 50, isFree: false, codeMode: 'UNIQUE', conditions: VPS_1Y + ' Mã riêng, dùng một lần.' + VOUCHER_RULES },
-  { code: 'VPS_70_1M', name: 'Voucher VPS giảm 70% + 1 tháng sử dụng', kind: 'VOUCHER', tier: 'RARE', quantity: 5, weightBp: 200, isFree: false, codeMode: 'UNIQUE', conditions: VPS_1Y + ' Mã riêng, dùng một lần.' + VOUCHER_RULES },
-  { code: 'CLOUD_60_1M', name: 'Voucher Cloud Server giảm 60% + 1 tháng sử dụng', kind: 'VOUCHER', tier: 'RARE', quantity: 5, weightBp: 200, isFree: false, codeMode: 'UNIQUE', conditions: CLOUD_1Y + ' Mã riêng, dùng một lần.' + VOUCHER_RULES },
+  { code: 'FREE_CLOUD_PLATINUM', name: 'Cloud Platinum 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 1, weightBp: 10, isFree: true, codeMode: 'UNIQUE', conditions: FREE_CONDITION },
+  { code: 'FREE_VPS_AMD', name: 'VPS AMD 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'UNIQUE', conditions: FREE_CONDITION },
+  { code: 'FREE_VPS_PLATINUM', name: 'VPS Platinum 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'UNIQUE', conditions: FREE_CONDITION },
+  { code: 'FREE_VPS_GOLD', name: 'VPS Gold 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'UNIQUE', conditions: FREE_CONDITION },
+  { code: 'VPS_88', name: 'Voucher VPS giảm 88%', kind: 'VOUCHER', tier: 'EPIC', quantity: 2, weightBp: 50, isFree: false, codeMode: 'UNIQUE', conditions: VPS_1Y + VOUCHER_RULES },
+  { code: 'VPS_70_1M', name: 'Voucher VPS giảm 70% + 1 tháng sử dụng', kind: 'VOUCHER', tier: 'RARE', quantity: 5, weightBp: 200, isFree: false, codeMode: 'UNIQUE', conditions: VPS_1Y + VOUCHER_RULES },
+  { code: 'CLOUD_60_1M', name: 'Voucher Cloud Server giảm 60% + 1 tháng sử dụng', kind: 'VOUCHER', tier: 'RARE', quantity: 5, weightBp: 200, isFree: false, codeMode: 'UNIQUE', conditions: CLOUD_1Y + VOUCHER_RULES },
   { code: 'VPS_50_3M', name: 'Voucher VPS giảm 50% + 3 tháng sử dụng', kind: 'VOUCHER', tier: 'COMMON', quantity: null, weightBp: 2370, isFree: false, codeMode: 'SHARED', conditions: VPS_1Y + VOUCHER_RULES },
   { code: 'CLOUD_50_3M', name: 'Voucher Cloud Server giảm 50% + 3 tháng sử dụng', kind: 'VOUCHER', tier: 'COMMON', quantity: null, weightBp: 2370, isFree: false, codeMode: 'SHARED', conditions: CLOUD_1Y + VOUCHER_RULES },
   { code: 'VPS_50_SSD10', name: 'Voucher VPS giảm 50% + 10GB SSD', kind: 'VOUCHER', tier: 'COMMON', quantity: null, weightBp: 2370, isFree: false, codeMode: 'SHARED', conditions: VPS_1Y + VOUCHER_RULES },

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Gift, Map as MapIcon, ScrollText, Star, Ticket, Users } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
 import { SoundToggle } from '@/components/ui/SoundToggle';
-import { Snow } from '@/components/ui/Snow';
 import { POINTS } from '@/lib/campaign/definition';
 import { devToolsEnabled, getEnv, showEnvBanner } from '@/lib/env';
 import { LogoutButton } from './LogoutButton';
@@ -17,7 +16,7 @@ const NAV = [
 ] as const;
 
 /**
- * Khung game sau đăng nhập: thanh HUD trên cùng (logo InterData bản trắng, điểm/lượt, âm thanh, đăng xuất),
+ * Khung game sau đăng nhập: thanh HUD trên cùng (logo InterData, điểm/lượt, âm thanh, đăng xuất),
  * điều hướng chính trên desktop và thanh điều hướng dưới trên mobile.
  */
 export function AppShell({
@@ -38,9 +37,8 @@ export function AppShell({
   const env = getEnv();
   return (
     <div className="g-shell relative flex min-h-dvh flex-col">
-      <Snow density={compact ? 0.3 : 0.6} />
       {showEnvBanner() && (
-        <div className="relative z-20 bg-noel-600 px-3 py-1 text-center text-xs font-semibold">
+        <div className="pub-envbar">
           Môi trường {env.APP_ENV.toUpperCase()} — dữ liệu & tài khoản giả lập, không phát thưởng thật.
           {devToolsEnabled() && (
             <Link href="/dev" className="ml-2 underline">
@@ -52,7 +50,7 @@ export function AppShell({
       <header className="g-topbar sticky top-0 z-30">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-2.5 sm:gap-3 sm:px-5">
           <Link href="/game" aria-label="Về bản đồ hành trình" className="flex shrink-0 items-center gap-2.5">
-            <Logo variant="color" height={32} />
+            <Logo variant="color" height={32} className="!h-6 min-[480px]:!h-8" />
             <span className="g-topbar-tag hidden xl:inline-flex">Christmas Quest</span>
           </Link>
           <nav aria-label="Điều hướng game" className="ml-4 hidden items-center gap-1 lg:flex">
@@ -62,7 +60,7 @@ export function AppShell({
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+          <div className="g-topbar-tools ml-auto flex items-center gap-1 sm:gap-1.5">
             {hud && (
               <div className="flex items-center gap-1 sm:gap-1.5" aria-label="Chỉ số người chơi">
                 <span className="g-chip g-chip--gold" title="Điểm lượt hiện tại">
@@ -79,7 +77,7 @@ export function AppShell({
               </div>
             )}
             {userName && (
-              <span className="hidden max-w-[140px] truncate text-sm text-mist 2xl:inline" title={userName}>
+              <span className="hidden max-w-[140px] truncate text-sm text-quest-muted 2xl:inline" title={userName}>
                 {userName}
               </span>
             )}
@@ -99,7 +97,7 @@ export function AppShell({
         ))}
       </nav>
       {!compact && (
-        <footer className="relative z-10 hidden border-t border-signal/10 py-5 text-center text-xs text-fog lg:block">
+        <footer className="relative z-10 hidden border-t border-brand-500/10 py-5 text-center text-xs text-quest-muted lg:block">
           © 2026 InterData · <Link href="/rules" className="underline">Thể lệ</Link> · <Link href="/privacy" className="underline">Quyền riêng tư</Link> ·{' '}
           <a href="https://support.interdata.vn/" className="underline" target="_blank" rel="noopener noreferrer">
             Hỗ trợ InterData

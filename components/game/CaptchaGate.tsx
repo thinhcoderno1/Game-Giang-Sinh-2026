@@ -69,15 +69,15 @@ function CaptchaModal({ config, onResult }: { config: CaptchaConfig; onResult: (
       <div className="g-modal rack" role="dialog" aria-modal="true" aria-labelledby="captcha-title">
         <div className="flex items-start justify-between gap-3">
           <h2 id="captcha-title" className="flex items-center gap-2 text-lg font-bold">
-            <ShieldCheck size={20} className="text-signal" aria-hidden /> Xác minh nhanh
+            <ShieldCheck size={20} className="text-brand-600" aria-hidden /> Xác minh nhanh
           </h2>
           <button ref={closeRef} type="button" className="btn btn-ghost !min-h-10 !px-2.5" onClick={() => onResult(false)} aria-label="Đóng">
             <X size={18} />
           </button>
         </div>
-        <p className="mt-2 text-sm text-mist">Hệ thống cần xác nhận bạn không phải máy trước khi tiếp tục. Thao tác của bạn sẽ được thực hiện ngay sau khi xác minh.</p>
+        <p className="mt-2 text-sm text-quest-muted">Hệ thống cần xác nhận bạn không phải máy trước khi tiếp tục. Thao tác của bạn sẽ được thực hiện ngay sau khi xác minh.</p>
         {config.provider === 'mock' && (
-          <label className="mt-4 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-night-500 bg-night-950 px-4">
+          <label className="mt-4 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-quest-line bg-quest-canvas px-4">
             <input type="checkbox" className="h-6 w-6 accent-[var(--color-brand-500)]" disabled={busy} onChange={(e) => e.target.checked && void verify('mock-pass')} />
             <span className="font-semibold">Tôi không phải máy</span>
             <span className="dev-badge ml-auto">DEV</span>
@@ -88,9 +88,9 @@ function CaptchaModal({ config, onResult }: { config: CaptchaConfig; onResult: (
             <CaptchaField config={config} onToken={(t) => t && !busy && void verify(t)} />
           </div>
         )}
-        {config.provider === 'none' && <p className="mt-4 text-sm text-mist">Không tải được bước xác minh. Vui lòng tải lại trang và thử lại.</p>}
+        {config.provider === 'none' && <p className="mt-4 text-sm text-quest-muted">Không tải được bước xác minh. Vui lòng tải lại trang và thử lại.</p>}
         {error && (
-          <p className="mt-3 text-sm text-noel-400" role="alert">
+          <p className="mt-3 text-sm text-noel-600" role="alert">
             {error}
           </p>
         )}

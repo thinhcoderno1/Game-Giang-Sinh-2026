@@ -229,11 +229,11 @@ test('Referral link → đăng ký thủ công: ghi nhận lời mời ở trạ
   expect(after.extraRunsEarned).toBe(0);
 });
 
-test('Nhận quà cấp vào Portal: bắt buộc email Portal, trạng thái "Chờ xác minh"', async ({ page }) => {
+test('Quà FREE nằm trong Kho quà và không hiển thị mã voucher', async ({ page }) => {
   await prepare(page);
   await mockLoginNew(page, 'Người nhận quà Portal');
   await skipIfOnboarding(page);
-  // Lượt đủ 240 điểm → dev forcedClaim đi qua claimFinal thật → trúng "VPS Gold FREE 3 tháng" (cấp vào Portal)
+  // Lượt đủ 240 điểm → dev forcedClaim đi qua claimFinal thật → trúng "VPS Gold FREE 3 tháng".
   await devTool(page, { action: 'eligibleRun' });
   const runId = ((await (await page.request.get('/api/game/dashboard')).json()) as { data: { currentRun: { runId: string } } }).data.currentRun.runId;
   // Giải tức thì 8 màn → điểm rủi ro cao → hệ thống hỏi CAPTCHA (đúng thiết kế): qua CAPTCHA giả lập như khi tích ô "Tôi không phải máy"
@@ -244,20 +244,14 @@ test('Nhận quà cấp vào Portal: bắt buộc email Portal, trạng thái "C
   await devTool(page, { action: 'inventory', code: 'FREE_VPS_GOLD', remaining: 2 });
   await devTool(page, { action: 'forcedClaim', runId, code: 'FREE_VPS_GOLD' });
   await page.goto('/rewards');
-  // Quà mốc là voucher dùng mã: không có nút gửi yêu cầu (mã hiện khi InterData nạp)
-  const milestone = page.locator('li', { hasText: 'Voucher VPS giảm 20%' }).first();
-  await expect(milestone.getByText(/đang chuẩn bị mã voucher/)).toBeVisible();
-  await expect(milestone.getByRole('button', { name: 'Gửi yêu cầu nhận quà' })).toHaveCount(0);
   const card = page.locator('li', { hasText: 'VPS Gold 2-2-30 FREE 3 tháng' }).first();
-  await card.getByRole('button', { name: 'Gửi yêu cầu nhận quà' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText(/cấp trực tiếp vào tài khoản Portal/)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
-  await expect(dialog.getByText('Vui lòng nhập email tài khoản Portal InterData.')).toBeVisible();
-  await dialog.getByLabel('Email tài khoản Portal InterData').fill('khach.portal@example.test');
-  await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('tab', { name: /Đang xử lý/ }).click();
-  await expect(page.getByText('Chờ xác minh tài khoản Portal')).toBeVisible();
-  await expect(page.getByText('Tài khoản Portal: khach.portal@example.test')).toBeVisible();
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Gửi yêu cầu nhận quà' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Sao chép mã' })).toHaveCount(0);
+  const rewards = await (await page.request.get('/api/rewards')).json();
+  const result = rewards.data.find((item: { code: string }) => item.code === 'FREE_VPS_GOLD');
+  expect(result).toMatchObject({ needsPortal: false, status: 'AVAILABLE' });
+  expect(result.voucherDelivery).toMatch(/^(PENDING|READY)$/);
+  expect(result).not.toHaveProperty('codeMode');
+  expect(result).not.toHaveProperty('voucherCode');
 });

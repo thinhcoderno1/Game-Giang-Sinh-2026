@@ -4,6 +4,7 @@ import './globals.css';
 import './styles/public.css';
 import './styles/game.css';
 import './styles/auth.css';
+import { BackgroundMusic } from '@/components/ui/BackgroundMusic';
 import { ToastProvider } from '@/components/ui/Toast';
 import { getEnv } from '@/lib/env';
 import { CAMPAIGN } from '@/lib/campaign/definition';
@@ -38,12 +39,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#070d1a', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#f7faff', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className={`${font.variable} ${mono.variable}`}>
       <body className="antialiased">
+        <BackgroundMusic />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-gold-400 focus:px-3 focus:py-2 focus:text-night-900">
           Bỏ qua tới nội dung chính
         </a>

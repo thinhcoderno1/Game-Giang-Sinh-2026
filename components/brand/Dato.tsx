@@ -119,11 +119,16 @@ export function Dato({
         <g className={animate ? 'dato-breathe' : undefined} style={{ transformOrigin: '200px 556px' }}>
           <g transform={`translate(0 ${p.y})`}>
             <g>
-              {leg(152, 149)}
-              {leg(214, 211)}
-              <path d="M140 548 L140 520 Q140 506 154 506 L184 506 Q196 506 196 520 L196 548 Q196 556 188 556 L148 556 Q140 556 140 548Z" style={S(P.main)} />
-              <path d="M204 548 L204 520 Q204 506 216 506 L246 506 Q260 506 260 520 L260 548 Q260 556 252 556 L212 556 Q204 556 204 548Z" style={S(P.main)} />
-              <path d="M144 542 H192 M208 542 H256" style={{ stroke: P.deep, strokeWidth: 4, strokeLinecap: 'round' }} />
+              <g className="dato-leg-left">
+                {leg(152, 149)}
+                <path d="M140 548 L140 520 Q140 506 154 506 L184 506 Q196 506 196 520 L196 548 Q196 556 188 556 L148 556 Q140 556 140 548Z" style={S(P.main)} />
+                <path d="M144 542 H192" style={{ stroke: P.deep, strokeWidth: 4, strokeLinecap: 'round' }} />
+              </g>
+              <g className="dato-leg-right">
+                {leg(214, 211)}
+                <path d="M204 548 L204 520 Q204 506 216 506 L246 506 Q260 506 260 520 L260 548 Q260 556 252 556 L212 556 Q204 556 204 548Z" style={S(P.main)} />
+                <path d="M208 542 H256" style={{ stroke: P.deep, strokeWidth: 4, strokeLinecap: 'round' }} />
+              </g>
             </g>
             <rect x={184} y={266} width={32} height={32} rx={6} style={{ fill: P.second }} />
             <g>

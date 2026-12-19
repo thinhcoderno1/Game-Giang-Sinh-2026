@@ -13,7 +13,8 @@ import { rewardDefs } from './reward-defs';
 import { verificationGap } from '@/lib/auth/session';
 import { assertCaptcha } from '@/lib/security/captcha';
 import { requiresPortal } from '@/lib/rewards/portal';
-import { asCodeMode, assignUniqueCode, sharedCodes, visibleCode, type CodeMode, type CodeStatus } from './reward-codes';
+import type { VoucherDelivery } from '@/lib/rewards/delivery';
+import { asCodeMode, assignUniqueCode, legacyVoucher, sharedCodes } from './reward-codes';
 
 export interface PublicReward {
   id: string;
@@ -27,13 +28,8 @@ export interface PublicReward {
   conditions: string;
   grantedAt: string;
   expiresAt: string;
-  /** Mã voucher — chỉ có khi chủ quà đã xác minh tài khoản và mã đã sẵn sàng */
-  voucherCode: string | null;
-  /** SHARED = mã chung; UNIQUE = mã riêng của bạn; NONE = không dùng mã */
-  codeMode: CodeMode;
-  /** READY | LOCKED (cần xác minh để xem) | PENDING (InterData đang chuẩn bị mã) | NONE */
-  codeStatus: CodeStatus;
-  /** Quà cấp vào tài khoản Portal → cần khai báo email Portal và chờ nhân sự xác minh */
+  voucherDelivery: VoucherDelivery | null;
+  /** Luồng cấp trực tiếp vào tài khoản Portal cho các yêu cầu cũ. */
   needsPortal: boolean;
   redemption: { state: string; orderRef: string | null; portalEmail: string | null; updatedAt: string; operatorNote: string | null } | null;
 }
@@ -55,7 +51,7 @@ export interface ClaimResult {
 export async function claimFinal(user: User, runId: string, now: Date, rng: RandomInt = secureRandomInt, session: { captchaAt: Date | null } | null = null): Promise<ClaimResult> {
   const campaign = await getCampaign();
   const existingFirst = await prisma.rewardGrant.findFirst({ where: { runId, userId: user.id, sourceType: 'FINAL' }, include: { definition: true, redemption: true } });
-  if (existingFirst) return { alreadyClaimed: true, reward: toPublicReward(existingFirst, now, await codeContext(user, campaign.id)) };
+  if (existingFirst) return { alreadyClaimed: true, reward: toPublicReward(existingFirst, now, await sharedCodes(prisma, campaign.id)) };
   const owned = await prisma.gameRun.count({ where: { id: runId, userId: user.id, campaignId: campaign.id } });
   if (!owned) throw new AppError('NOT_FOUND', 'Không tìm thấy lượt chơi.');
   assertAccepting(campaign, now);
@@ -136,7 +132,7 @@ export async function claimFinal(user: User, runId: string, now: Date, rng: Rand
       },
     });
     if (prize.isFree) await tx.freeRewardClaim.create({ data: { campaignId: campaign.id, userId: user.id, rewardGrantId: grant.id } });
-    // Quà giảm ≥60%: gán ngay 1 mã riêng (hết mã → quà vẫn cấp, Admin nạp mã sau sẽ tự gán bù)
+    // Gán mã cho quà từ kho. Người chơi yêu cầu gửi voucher sau trong Kho quà.
     const codeAssigned = asCodeMode(prize.codeMode) === 'UNIQUE' ? (await assignUniqueCode(tx, campaign.id, prize.code, grant.id)) !== null : null;
     await tx.gameRun.update({ where: { id: runId }, data: { status: 'FINAL_CLAIMED', finalClaimedAt: now } });
     await audit(tx, {
@@ -152,7 +148,7 @@ export async function claimFinal(user: User, runId: string, now: Date, rng: Rand
   });
 
   const grant = await prisma.rewardGrant.findUniqueOrThrow({ where: { id: grantId.id }, include: { definition: true, redemption: true } });
-  return { alreadyClaimed: !grantId.isNew, reward: toPublicReward(grant, now, await codeContext(user, campaign.id)) };
+  return { alreadyClaimed: !grantId.isNew, reward: toPublicReward(grant, now, await sharedCodes(prisma, campaign.id)) };
 }
 
 type GrantWithDef = Awaited<ReturnType<typeof prisma.rewardGrant.findFirst>> & {
@@ -160,21 +156,18 @@ type GrantWithDef = Awaited<ReturnType<typeof prisma.rewardGrant.findFirst>> & {
   redemption: { state: string; orderRef: string | null; portalEmail: string | null; updatedAt: Date; operatorNote: string | null } | null;
 };
 
-export interface CodeContext {
-  shared: Map<string, string>;
-  /** Chủ quà đã xác minh tài khoản → được xem mã */
-  reveal: boolean;
-}
-
-/** Ngữ cảnh hiển thị mã cho một người chơi: mã chung hiện hành + đã xác minh tài khoản chưa */
-export async function codeContext(user: User, campaignId: string): Promise<CodeContext> {
-  return { shared: await sharedCodes(prisma, campaignId), reveal: !verificationGap(user) };
-}
-
-export function toPublicReward(g: NonNullable<GrantWithDef>, now: Date, ctx: CodeContext): PublicReward {
+export function toPublicReward(g: NonNullable<GrantWithDef>, now: Date, shared: ReadonlyMap<string, string>): PublicReward {
   let status = g.status as PublicReward['status'];
   if (status === 'AVAILABLE' && g.expiresAt.getTime() <= now.getTime()) status = 'EXPIRED';
-  const code = visibleCode(g, g.definition, ctx);
+  const mode = asCodeMode(g.definition.codeMode);
+  let voucherDelivery: VoucherDelivery | null = null;
+  if (g.voucherEmailSentAt && status !== 'CANCELLED') {
+    voucherDelivery = 'SENT';
+  } else if (g.expiresAt > now && legacyVoucher(g)) {
+    voucherDelivery = 'READY';
+  } else if (mode !== 'NONE' && status === 'AVAILABLE') {
+    voucherDelivery = (mode === 'SHARED' ? shared.has(g.definition.code) : !!g.voucherCode) ? 'READY' : 'PENDING';
+  }
   return {
     id: g.id,
     code: g.definition.code,
@@ -187,10 +180,8 @@ export function toPublicReward(g: NonNullable<GrantWithDef>, now: Date, ctx: Cod
     conditions: g.definition.conditions,
     grantedAt: g.grantedAt.toISOString(),
     expiresAt: g.expiresAt.toISOString(),
-    voucherCode: code.voucherCode,
-    codeMode: asCodeMode(g.definition.codeMode),
-    codeStatus: code.codeStatus,
-    needsPortal: requiresPortal(g.definition.kind),
+    voucherDelivery,
+    needsPortal: (mode === 'NONE' || !!g.redemption) && requiresPortal(g.definition.kind),
     redemption: g.redemption
       ? {
           state: g.redemption.state,
@@ -210,8 +201,8 @@ export async function listRewards(user: User, now: Date): Promise<PublicReward[]
     include: { definition: true, redemption: true },
     orderBy: { grantedAt: 'desc' },
   });
-  const ctx = await codeContext(user, campaign.id);
-  return grants.map((g) => toPublicReward(g, now, ctx));
+  const shared = await sharedCodes(prisma, campaign.id);
+  return grants.map((g) => toPublicReward(g, now, shared));
 }
 
 export interface TreasureInfo {
@@ -242,7 +233,7 @@ export async function treasureInfo(user: User, runId: string, now: Date): Promis
   const score = runScore(challengesCompleted);
   return {
     eligible: !claimed && isFinalEligible(score, challengesCompleted),
-    claimed: claimed ? toPublicReward(claimed, now, await codeContext(user, campaign.id)) : null,
+    claimed: claimed ? toPublicReward(claimed, now, await sharedCodes(prisma, campaign.id)) : null,
     score,
     challengesCompleted,
     underReview: (participant?.status ?? 'ACTIVE') !== 'ACTIVE',
@@ -292,12 +283,12 @@ export async function requestRedemption(user: User, grantId: string, input: { or
   if (!g) throw new AppError('NOT_FOUND', 'Không tìm thấy phần quà.');
   if (g.expiresAt.getTime() <= now.getTime()) throw new AppError('REWARD_EXPIRED', 'Phần quà đã hết hạn sử dụng.');
   if (g.definition.kind === 'ACCESS') throw new AppError('REWARD_NOT_REDEEMABLE', 'Phần quà này không cần đổi.');
-  if (asCodeMode(g.definition.codeMode) !== 'NONE') throw new AppError('REWARD_NOT_REDEEMABLE', 'Quà này dùng mã voucher: nhập mã khi đặt hàng trên InterData, không cần gửi yêu cầu.');
+  if (asCodeMode(g.definition.codeMode) !== 'NONE') throw new AppError('REWARD_NOT_REDEEMABLE', 'Bấm Nhận quà trong Kho quà của tôi để nhận voucher qua email.');
   const needsPortal = requiresPortal(g.definition.kind);
   const portalEmail = needsPortal ? (input.portalEmail ?? null) : null;
   if (needsPortal && !portalEmail) throw new AppError('VALIDATION_FAILED', 'Vui lòng nhập email tài khoản Portal InterData để nhận quà này.');
   if (g.status !== 'AVAILABLE') {
-    if (g.redemption) return toPublicReward(g, now, await codeContext(user, campaign.id)); // idempotent
+    if (g.redemption) return toPublicReward(g, now, await sharedCodes(prisma, campaign.id));
     throw new AppError('REWARD_NOT_REDEEMABLE', 'Phần quà không ở trạng thái có thể sử dụng.');
   }
   await withTx(async (tx) => {
@@ -325,5 +316,5 @@ export async function requestRedemption(user: User, grantId: string, input: { or
     throw e;
   });
   const updated = await prisma.rewardGrant.findUniqueOrThrow({ where: { id: g.id }, include: { definition: true, redemption: true } });
-  return toPublicReward(updated, now, await codeContext(user, campaign.id));
+  return toPublicReward(updated, now, await sharedCodes(prisma, campaign.id));
 }

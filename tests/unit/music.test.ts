@@ -13,6 +13,7 @@ import {
   parseChord,
   parseChordBars,
   parseMelody,
+  renderJingleBells,
   renderPlaylistEntry,
   renderSong,
   secondsPerBeat,
@@ -61,13 +62,41 @@ describe('ký hiệu nốt / hợp âm', () => {
 });
 
 describe('dữ liệu bài hát', () => {
-  it('playlist có 2–4 bài, tempo 100–120 BPM', () => {
+  it('mở đầu playlist bằng điệp khúc Jingle Bells', () => {
+    expect(PLAYLIST[0]?.id).toBe('jingle-bells');
+    expect(PLAYLIST[0]?.form[0]).toEqual({ section: 'chorus', style: 'lead' });
+  });
+
+  it('thư viện có 2–4 bài, tempo 100–140 BPM', () => {
     expect(PLAYLIST.length).toBeGreaterThanOrEqual(2);
     expect(PLAYLIST.length).toBeLessThanOrEqual(4);
     for (const s of PLAYLIST) {
       expect(s.bpm).toBeGreaterThanOrEqual(100);
-      expect(s.bpm).toBeLessThanOrEqual(120);
+      expect(s.bpm).toBeLessThanOrEqual(140);
       expect(s.source.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('Jingle Bells mở đầu ở 132 BPM với trống, dây, kèn và chuông', () => {
+    const song = renderJingleBells(0);
+    expect(song.bpm).toBe(132);
+    const opening = song.events.filter((event) => event.beat < 4);
+    expect(opening.filter((event) => event.inst === 'drum').map((event) => event.beat)).toEqual([0, 2]);
+    expect(opening.filter((event) => event.inst === 'snare').map((event) => event.beat)).toEqual([1, 3]);
+    expect(opening.map((event) => event.inst)).toEqual(expect.arrayContaining(['lead', 'strings', 'horn', 'sleigh']));
+  });
+
+  it('Jingle Bells nhường phách chốt câu cho hai tiếng tom trước khi sang ô nhịp mới', () => {
+    const { events, totalBeats } = renderJingleBells(0);
+    const fillBeats = [...new Set(events.filter(({ inst, midi }) => inst === 'drum' && midi !== 36).map(({ beat }) => Math.floor(beat)))];
+    expect(fillBeats.length).toBeGreaterThan(0);
+    for (const beat of fillBeats) {
+      const finalBeat = events.filter((event) => event.beat >= beat && event.beat < beat + 1);
+      const accents = finalBeat.filter(({ inst }) => inst !== 'lead');
+      expect(accents.map(({ inst, beat: onset }) => [inst, onset - beat])).toEqual([['drum', 0], ['drum', 0.5]]);
+      if (beat + 1 < totalBeats) {
+        expect(events.some((event) => event.beat === beat + 1 && event.inst === 'drum' && event.midi === 36)).toBe(true);
+      }
     }
   });
 
@@ -200,6 +229,28 @@ describe('bộ lập lịch lookahead', () => {
     expect(state.songIndex).toBe(0);
   });
 
+  it('chỉ tăng âm lượng Jingle Bells khi chuyển bài trong cùng lượt lập lịch', () => {
+    const jingle = renderPlaylistEntry(0, 0);
+    const nextSongStartsAt = jingle.totalBeats * secondsPerBeat(jingle.bpm);
+    const start = { songIndex: 0, cycle: 0, songStart: 0, nextEvent: jingle.events.length - 1 };
+    const { due } = collectDue(start, nextSongStartsAt + 0.25, renderPlaylistEntry, PLAYLIST.length);
+
+    expect(due[0]?.gain).toBe(2);
+    expect(new Set(due.slice(1).map(({ gain }) => gain))).toEqual(new Set([1]));
+  });
+
+  it('nhạc nền nối hai vòng Jingle Bells liền nhịp và giữ nguyên giọng', () => {
+    const first = renderJingleBells(0);
+    const second = renderJingleBells(1);
+    const end = first.totalBeats * secondsPerBeat(first.bpm);
+    const start = { songIndex: 0, cycle: 0, songStart: 0, nextEvent: first.events.length - 1 };
+    const { due, state } = collectDue(start, end + 0.2, (_, cycle) => renderJingleBells(cycle), 1);
+
+    expect(second.events.find(({ inst }) => inst === 'lead')?.midi).toBe(first.events.find(({ inst }) => inst === 'lead')?.midi);
+    expect(state).toMatchObject({ songIndex: 0, cycle: 1, songStart: end });
+    expect(due.find(({ ev }) => ev.inst === 'lead')?.time).toBe(end);
+  });
+
   it('không lặp vô hạn với bài rỗng', () => {
     const empty: RenderedSong = { id: 'e', bpm: 100, totalBeats: 0, events: [] };
     const r = collectDue({ songIndex: 0, cycle: 0, songStart: 0, nextEvent: 0 }, 100, () => empty, 1);
@@ -208,27 +259,31 @@ describe('bộ lập lịch lookahead', () => {
 });
 
 describe('prefs âm thanh', () => {
-  it('mặc định: nhạc TẮT, hiệu ứng BẬT, nhạc 35, hiệu ứng 70', () => {
-    expect(normalizePrefs(null, null)).toEqual({ music: false, sfx: true, musicVolume: 35, sfxVolume: 70 });
-    expect(DEFAULT_PREFS.musicVolume).toBe(35);
+  it('mặc định: nhạc 45, hiệu ứng bật ở mức 70', () => {
+    expect(normalizePrefs(null, null)).toEqual({ sfx: true, musicVolume: 45, sfxVolume: 70 });
   });
 
   it('chuyển đổi dạng cũ dq_sound_v1 {music, sfx}', () => {
-    expect(normalizePrefs(null, { music: true, sfx: false })).toEqual({ music: true, sfx: false, musicVolume: 35, sfxVolume: 70 });
+    expect(normalizePrefs(null, { music: true, sfx: false })).toEqual({ sfx: false, musicVolume: 45, sfxVolume: 70 });
   });
 
   it('ưu tiên v2 khi có', () => {
     expect(normalizePrefs({ music: false, sfx: true, musicVolume: 10, sfxVolume: 90 }, { music: true, sfx: false })).toEqual({
-      music: false,
       sfx: true,
       musicVolume: 10,
       sfxVolume: 90,
     });
   });
 
+  it('nâng âm lượng nhạc đã bị tắt về mặc định và giữ nguyên trạng thái hiệu ứng', () => {
+    expect(normalizePrefs({ music: false, musicVolume: 0, sfx: false, sfxVolume: 0 })).toEqual({
+      sfx: false, musicVolume: 45, sfxVolume: 0,
+    });
+    expect(normalizePrefs({ musicVolume: 1 }).musicVolume).toBe(5);
+  });
+
   it('kẹp và làm sạch dữ liệu hỏng', () => {
     expect(normalizePrefs({ music: 'yes', sfx: 1, musicVolume: 250, sfxVolume: -3 })).toEqual({
-      music: false,
       sfx: true,
       musicVolume: 100,
       sfxVolume: 0,

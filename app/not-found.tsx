@@ -8,7 +8,7 @@ export default function NotFound() {
     <div className="pub-page">
       <header className="pub-header">
         <Link href="/" aria-label="Trang chủ sự kiện" className="pub-header-logo">
-          <Logo variant="white" height={28} />
+          <Logo variant="color" height={28} />
         </Link>
       </header>
       <main id="main" className="pub-center">

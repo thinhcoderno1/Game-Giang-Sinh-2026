@@ -109,8 +109,8 @@ export function HowToContent({ engine, variant }: { engine: EngineId; variant: s
   const h = howTo(engine, variant);
   return (
     <div className="space-y-3 text-sm">
-      <p className="flex gap-2 font-semibold text-snow">
-        <Target size={18} className="mt-0.5 shrink-0 text-gold-400" aria-hidden />
+      <p className="flex gap-2 font-semibold text-quest-ink">
+        <Target size={18} className="mt-0.5 shrink-0 text-quest-amber" aria-hidden />
         <span>{h.goal}</span>
       </p>
       <ol className="g-howto-steps">
@@ -118,10 +118,10 @@ export function HowToContent({ engine, variant }: { engine: EngineId; variant: s
           <li key={s}>{s}</li>
         ))}
       </ol>
-      <p className="flex gap-2 rounded-lg bg-night-950 p-2.5 text-mist">
-        <Lightbulb size={18} className="mt-0.5 shrink-0 text-gold-300" aria-hidden />
+      <p className="flex gap-2 rounded-lg bg-quest-canvas p-2.5 text-quest-muted">
+        <Lightbulb size={18} className="mt-0.5 shrink-0 text-quest-amber" aria-hidden />
         <span>
-          <b className="text-gold-300">Mẹo:</b> {h.tip}
+          <b className="text-quest-amber">Mẹo:</b> {h.tip}
         </span>
       </p>
     </div>

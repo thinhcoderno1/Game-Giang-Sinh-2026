@@ -1,7 +1,7 @@
 'use client';
-import { Music, Music2, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
+import { SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { getPrefsSnapshot, play, resumeAfterGesture, setPrefs, subscribe } from '@/lib/client/sound';
+import { getPrefsSnapshot, MIN_MUSIC_VOLUME, play, setPrefs, subscribe } from '@/lib/client/sound';
 
 const subscribeStore = (cb: () => void) => subscribe(() => cb());
 const serverSnapshot = () => null;
@@ -15,21 +15,6 @@ export function SoundToggle() {
   const panelId = useId();
   const musicId = useId();
   const sfxId = useId();
-
-  // Mở khóa âm thanh ở thao tác đầu tiên (chính sách autoplay): nhạc chỉ phát sau gesture
-  useEffect(() => {
-    const onFirst = () => {
-      resumeAfterGesture();
-      window.removeEventListener('pointerdown', onFirst);
-      window.removeEventListener('keydown', onFirst);
-    };
-    window.addEventListener('pointerdown', onFirst);
-    window.addEventListener('keydown', onFirst);
-    return () => {
-      window.removeEventListener('pointerdown', onFirst);
-      window.removeEventListener('keydown', onFirst);
-    };
-  }, []);
 
   // Bảng âm lượng: focus vào thanh trượt đầu, Escape/bấm ra ngoài để đóng
   useEffect(() => {
@@ -52,19 +37,10 @@ export function SoundToggle() {
     };
   }, [open]);
 
-  if (!prefs) return <div className="h-10 w-[126px]" />;
+  if (!prefs) return <div className="h-10 w-20" />;
+
   return (
     <div ref={rootRef} className="relative flex items-center gap-1" role="group" aria-label="Âm thanh">
-      <button
-        type="button"
-        className="btn btn-ghost !min-h-10 !px-2.5"
-        aria-pressed={prefs.music}
-        aria-label={prefs.music ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
-        title={prefs.music ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
-        onClick={() => setPrefs({ music: !prefs.music })}
-      >
-        {prefs.music ? <Music size={18} /> : <Music2 size={18} className="opacity-50" />}
-      </button>
       <button
         type="button"
         className="btn btn-ghost !min-h-10 !px-2.5"
@@ -93,15 +69,15 @@ export function SoundToggle() {
           id={panelId}
           role="dialog"
           aria-label="Âm lượng"
-          className="rack absolute right-0 top-full z-50 mt-2 w-64 border-signal/20 p-4 text-sm"
+          className="rack absolute right-0 top-full z-50 mt-2 w-64 border-brand-500/20 p-4 text-sm"
         >
           <div className="space-y-4">
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label htmlFor={musicId} className="font-semibold text-snow">
+                <label htmlFor={musicId} className="font-semibold text-quest-ink">
                   Nhạc nền
                 </label>
-                <span className="tabular-nums text-mist" aria-hidden="true">
+                <span className="tabular-nums text-quest-muted" aria-hidden="true">
                   {prefs.musicVolume}%
                 </span>
               </div>
@@ -109,22 +85,21 @@ export function SoundToggle() {
                 ref={firstSliderRef}
                 id={musicId}
                 type="range"
-                min={0}
+                min={MIN_MUSIC_VOLUME}
                 max={100}
                 step={5}
                 value={prefs.musicVolume}
-                aria-valuetext={`${prefs.musicVolume}%${prefs.music ? '' : ' (đang tắt)'}`}
-                className={`w-full accent-[#5fb6ff] ${prefs.music ? '' : 'opacity-60'}`}
+                aria-valuetext={`${prefs.musicVolume}%`}
+                className="w-full accent-[#5fb6ff]"
                 onChange={(e) => setPrefs({ musicVolume: Number(e.target.value) })}
               />
-              {!prefs.music && <p className="mt-1 text-xs text-mist">Nhạc nền đang tắt.</p>}
             </div>
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label htmlFor={sfxId} className="font-semibold text-snow">
+                <label htmlFor={sfxId} className="font-semibold text-quest-ink">
                   Hiệu ứng
                 </label>
-                <span className="tabular-nums text-mist" aria-hidden="true">
+                <span className="tabular-nums text-quest-muted" aria-hidden="true">
                   {prefs.sfxVolume}%
                 </span>
               </div>
@@ -143,7 +118,7 @@ export function SoundToggle() {
                   if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End') play('select');
                 }}
               />
-              {!prefs.sfx && <p className="mt-1 text-xs text-mist">Hiệu ứng đang tắt.</p>}
+              {!prefs.sfx && <p className="mt-1 text-xs text-quest-muted">Hiệu ứng đang tắt.</p>}
             </div>
           </div>
         </div>

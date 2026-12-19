@@ -124,7 +124,7 @@ export function TreasureClient({
 
       {phase === 'idle' && review && (
         <div className="g-banner w-full max-w-md text-left" role="status">
-          <ShieldCheck size={20} className="shrink-0 text-signal" aria-hidden />
+          <ShieldCheck size={20} className="shrink-0 text-brand-600" aria-hidden />
           <p className="text-sm">{REVIEW_MSG}</p>
         </div>
       )}
@@ -135,7 +135,7 @@ export function TreasureClient({
               <Link href={verifyHref(`/game/${runId}/treasure`)} prefetch={false} className="btn btn-gold btn-hero">
                 <ShieldCheck size={22} aria-hidden /> Xác minh để mở kho quà
               </Link>
-              <p className="mt-3 max-w-sm text-sm text-mist">Bạn đã đủ điều kiện! Xác minh tài khoản bằng Google (1 lần) để mở kho quà — mỗi tài khoản Google chỉ xác minh được một tài khoản Game.</p>
+              <p className="mt-3 max-w-sm text-sm text-quest-muted">Bạn đã đủ điều kiện! Xác minh tài khoản bằng Google (1 lần) để mở kho quà — mỗi tài khoản Google chỉ xác minh được một tài khoản Game.</p>
             </>
           ) : (
             <button type="button" className="btn btn-gold btn-hero" onClick={open} disabled={!eligible || busy} aria-busy={busy}>
@@ -143,7 +143,7 @@ export function TreasureClient({
             </button>
           )}
           {!eligible && (
-            <p className="mt-3 max-w-sm text-sm text-mist">
+            <p className="mt-3 max-w-sm text-sm text-quest-muted">
               Cần đủ {POINTS.finalThreshold} điểm và hoàn thành {POINTS.totalChallenges}/{POINTS.totalChallenges} màn của lượt này. Hiện tại: {score} điểm · {challengesCompleted}/{POINTS.totalChallenges}.
             </p>
           )}
@@ -163,16 +163,12 @@ export function TreasureClient({
             <h2 ref={resultRef} tabIndex={-1} className="mt-3 text-3xl font-extrabold outline-none" style={{ color: t.color }}>
               {reward.name}
             </h2>
-            {reward.status === 'REVIEW' && <p className="mt-2 text-sm text-gold-300">Trạng thái: Đang xác minh</p>}
-            <p className="mt-3 rounded-xl bg-night-950 p-3 text-left text-sm text-mist">{reward.conditions}</p>
-            {reward.voucherCode && (
-              <p className="mt-3 rounded-xl bg-night-950 p-3 text-sm">
-                <span className="block text-xs text-mist">{reward.codeMode === 'UNIQUE' ? 'Mã riêng của bạn (dùng một lần)' : 'Mã voucher'}</span>
-                <b className="break-all font-mono text-xl text-gold-300">{reward.voucherCode}</b>
-              </p>
+            {reward.status === 'REVIEW' && <p className="mt-2 text-sm text-quest-amber">Trạng thái: Đang xác minh</p>}
+            <p className="mt-3 rounded-xl bg-quest-canvas p-3 text-left text-sm text-quest-muted">{reward.conditions}</p>
+            {reward.status === 'AVAILABLE' && reward.voucherDelivery && reward.voucherDelivery !== 'SENT' && (
+              <p className="mt-3 text-sm text-quest-ink">Quà đã vào Kho quà của tôi. Bấm <b>NHẬN QUÀ</b> khi voucher sẵn sàng để nhận qua email đăng ký.</p>
             )}
-            {reward.codeStatus === 'PENDING' && <p className="mt-3 text-sm text-gold-300">InterData đang chuẩn bị mã voucher — mã sẽ hiện trong “Kho quà của tôi”.</p>}
-            <p className="mt-2 text-sm text-mist">Hạn sử dụng: {new Date(reward.expiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>
+            <p className="mt-2 text-sm text-quest-muted">Hạn sử dụng: {new Date(reward.expiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>
             <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
               <Dato kind="love" pose="present" size={90} />
               <div className="flex flex-col gap-2">

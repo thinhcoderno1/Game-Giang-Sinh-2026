@@ -14,7 +14,7 @@ export function SharedCodeForm({ rewardCode, current }: { rewardCode: string; cu
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const submit = async () => {
     if (busy) return;
-    if (current && !window.confirm('Thay mã chung? Người chơi sẽ thấy mã mới ngay; mã cũ không còn hiển thị.')) return;
+    if (current && !window.confirm('Thay mã chung? Mã mới chỉ áp dụng cho các email gửi sau thay đổi.')) return;
     setBusy(true);
     const r = await api<{ replaced: boolean }>('/api/admin/reward-codes/shared', { method: 'POST', body: { rewardCode, code, reason } });
     setBusy(false);

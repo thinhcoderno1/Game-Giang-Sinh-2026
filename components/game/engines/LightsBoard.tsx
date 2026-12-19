@@ -6,7 +6,7 @@ import type { BoardProps } from './types';
 const STATE_LABEL: Record<number, string> = { 0: 'Tắt', 1: 'Chờ', 2: 'Lỗi' };
 
 /** Đèn của một "máy chủ": 0 tắt · (mod 2) 1 = lỗi · (mod 3) 1 = chờ, 2 = lỗi. Có chữ + biểu tượng, không chỉ dựa vào màu. */
-function NodeIcon({ value, modulus, solved, reducedMotion }: { value: number; modulus: number; solved: boolean; reducedMotion: boolean }) {
+function NodeIcon({ value, modulus, solved }: { value: number; modulus: number; solved: boolean }) {
   const isError = value !== 0 && (modulus === 2 || value === 2);
   const isWait = modulus === 3 && value === 1;
   const led = solved ? '#7fe0a8' : isError ? '#ed6271' : isWait ? '#ffc247' : '#24346e';
@@ -15,7 +15,7 @@ function NodeIcon({ value, modulus, solved, reducedMotion }: { value: number; mo
       <rect x="18" y="14" width="64" height="72" rx="9" fill={value === 0 ? '#0a1d4f' : '#102681'} stroke={solved ? '#2fb36f' : '#4558a4'} strokeWidth="3" />
       <rect x="27" y="24" width="46" height="7" rx="2" fill="#1d3591" />
       <rect x="27" y="36" width="46" height="7" rx="2" fill="#1d3591" />
-      <circle cx="50" cy="62" r="11" fill={led} className={isError && !solved && !reducedMotion ? 'animate-glow' : undefined} />
+      <circle cx="50" cy="62" r="11" fill={led} />
       {isError && !solved && <path d="M45 57l10 10M55 57l-10 10" stroke="#3d0b10" strokeWidth="4" strokeLinecap="round" />}
       {isWait && !solved && <path d="M50 55v7l5 4" stroke="#4a3200" strokeWidth="4" strokeLinecap="round" fill="none" />}
     </svg>
@@ -65,7 +65,7 @@ export function LightsBoard({ publicData, state, onChange, disabled, reducedMoti
 
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <p className="text-xs text-fog" aria-live="polite">
+      <p className="text-xs text-quest-muted" aria-live="polite">
         {solved ? 'Toàn bộ cụm máy đã ổn định.' : `Còn ${remaining} máy chưa Tắt · Đã bấm ${totalPresses} lần`}
         {variant === 'cross' ? ' · Mẫu: chéo' : ''}
       </p>
@@ -74,7 +74,7 @@ export function LightsBoard({ publicData, state, onChange, disabled, reducedMoti
         role="grid"
         aria-label={`Cụm máy ${size}×${size}`}
         aria-disabled={disabled || undefined}
-        className={`grid w-full max-w-md gap-1.5 rounded-xl border-2 bg-night-950 p-2 transition-colors ${solved ? 'border-pine-400' : 'border-signal/25'}`}
+        className={`grid w-full max-w-md gap-1.5 rounded-xl border-2 bg-quest-canvas p-2 transition-colors ${solved ? 'border-pine-400' : 'border-brand-500/25'}`}
         style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
       >
         {rows.map((r) => (
@@ -95,13 +95,13 @@ export function LightsBoard({ publicData, state, onChange, disabled, reducedMoti
                   onClick={() => press(i)}
                   onFocus={() => setFocus(i)}
                   onKeyDown={(e) => onKey(e, i)}
-                  className={`relative aspect-square select-none touch-manipulation rounded-lg bg-night-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal ${
-                    disabled ? 'cursor-default' : 'cursor-pointer hover:bg-night-700'
+                  className={`relative aspect-square select-none touch-manipulation rounded-lg bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    disabled ? 'cursor-default' : 'cursor-pointer hover:bg-quest-tint'
                   } ${solved ? 'shadow-[0_0_10px_rgba(47,179,111,0.45)]' : ''} ${reducedMotion ? '' : 'transition-colors duration-150'}`}
                 >
-                  <NodeIcon value={v} modulus={modulus} solved={solved} reducedMotion={reducedMotion} />
+                  <NodeIcon value={v} modulus={modulus} solved={solved} />
                   {modulus === 3 && (
-                    <span className="absolute inset-x-0 bottom-0.5 text-center text-[10px] font-semibold leading-none text-mist" aria-hidden>
+                    <span className="absolute inset-x-0 bottom-0.5 text-center text-[10px] font-semibold leading-none text-quest-muted" aria-hidden>
                       {label}
                     </span>
                   )}
@@ -112,7 +112,7 @@ export function LightsBoard({ publicData, state, onChange, disabled, reducedMoti
         ))}
       </div>
       {modulus === 3 && (
-        <p className="text-[11px] text-fog" aria-hidden>
+        <p className="text-[11px] text-quest-muted" aria-hidden>
           Vòng trạng thái: Tắt → Chờ → Lỗi → Tắt
         </p>
       )}

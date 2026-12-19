@@ -92,19 +92,19 @@ export function GridBoard({ publicData, state, onChange, disabled, reducedMotion
         onClick={() => cycle(i)}
         onFocus={() => setFocus(i)}
         onKeyDown={(e) => onKey(e, i)}
-        className={`flex aspect-square min-w-0 select-none touch-manipulation items-center justify-center rounded-lg border font-mono text-lg font-bold sm:text-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal ${
+        className={`flex aspect-square min-w-0 select-none touch-manipulation items-center justify-center rounded-lg border font-mono text-lg font-bold sm:text-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
           reducedMotion ? '' : 'transition-colors duration-150'
         } ${
           solved
-            ? 'border-pine-400 bg-pine-600/40 text-pine-300'
+            ? 'border-pine-400 bg-pine-300/25 text-pine-600'
             : given
-              ? 'border-night-500 bg-night-700 text-snow'
+              ? 'border-quest-line bg-quest-tint text-quest-ink'
               : bad
-                ? 'border-noel-400 bg-noel-600/25 text-noel-400'
-                : 'border-signal/20 bg-night-800 text-signal'
-        } ${given || disabled ? 'cursor-default' : 'cursor-pointer hover:bg-night-700'}`}
+                ? 'border-noel-400 bg-noel-400/10 text-noel-600'
+                : 'border-brand-500/20 bg-brand-100 text-brand-600'
+        } ${given || disabled ? 'cursor-default' : 'cursor-pointer hover:bg-quest-tint'}`}
       >
-        {given && !solved ? <span className="underline decoration-fog/60 underline-offset-4">{display(v)}</span> : display(v)}
+        {given && !solved ? <span className="underline decoration-quest-muted/60 underline-offset-4">{display(v)}</span> : display(v)}
       </button>
     );
   };
@@ -112,7 +112,7 @@ export function GridBoard({ publicData, state, onChange, disabled, reducedMotion
   const signSlot = (key: string, s: { sym: string; label: string; bad: boolean } | undefined) => (
     <div key={key} role="presentation" className="flex items-center justify-center">
       {s && (
-        <span className={`text-xs font-bold leading-none ${s.bad ? 'text-noel-400' : 'text-gold-400'}`} title={s.label}>
+        <span className={`text-xs font-bold leading-none ${s.bad ? 'text-noel-600' : 'text-quest-amber'}`} title={s.label}>
           {s.sym}
         </span>
       )}
@@ -128,8 +128,8 @@ export function GridBoard({ publicData, state, onChange, disabled, reducedMotion
         role="grid"
         aria-label={`${VARIANT_LABEL[variant]} ${n}×${n}`}
         aria-disabled={disabled || undefined}
-        className={`grid w-full gap-1 rounded-xl border-2 bg-night-950 p-2 transition-colors ${n >= 8 ? 'max-w-sm' : 'max-w-md'} ${
-          solved ? 'border-pine-400' : 'border-signal/25'
+        className={`grid w-full gap-1 rounded-xl border-2 bg-quest-canvas p-2 transition-colors ${n >= 8 ? 'max-w-sm' : 'max-w-md'} ${
+          solved ? 'border-pine-400' : 'border-brand-500/25'
         }`}
         style={{ gridTemplateColumns: colTemplate }}
       >

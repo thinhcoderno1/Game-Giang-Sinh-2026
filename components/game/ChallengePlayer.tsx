@@ -223,12 +223,12 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
 
   // ------- Trạng thái tải / lỗi -------
   const header = (
-    <nav aria-label="Vị trí" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-mist">
-      <Link href="/game" className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 hover:text-snow">
+    <nav aria-label="Vị trí" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-quest-muted">
+      <Link href="/game" className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 hover:text-quest-ink">
         <MapIcon size={16} aria-hidden /> Hành trình
       </Link>
-      <ChevronRight size={14} aria-hidden className="text-fog" />
-      <span aria-current="page" className="font-semibold text-snow">
+      <ChevronRight size={14} aria-hidden className="text-quest-muted" />
+      <span aria-current="page" className="font-semibold text-quest-ink">
         Màn {level}/{LEVELS.length} · {levelDef?.name}
       </span>
     </nav>
@@ -242,10 +242,10 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
         <section className="rack flex flex-col items-center p-6 text-center">
           <Dato kind={verify ? 'surprised' : 'sad'} pose={verify ? 'think' : 'sad'} size={120} />
           <h1 className="mt-3 text-xl font-bold">{verify ? 'Tài khoản cần xác thực' : 'Chưa thể mở minigame này'}</h1>
-          <p className="mt-2 text-mist" role="alert">
+          <p className="mt-2 text-quest-muted" role="alert">
             {loadError.message}
           </p>
-          {verify && <p className="mt-2 text-sm text-mist">{VERIFY_GUIDE}</p>}
+          {verify && <p className="mt-2 text-sm text-quest-muted">{VERIFY_GUIDE}</p>}
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link href="/game" className="btn btn-primary">
               <MapIcon size={18} aria-hidden /> Về bản đồ hành trình
@@ -268,7 +268,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
         {header}
         <section className="rack flex flex-col items-center p-8 text-center" aria-busy="true">
           <Dato kind="loading" pose="think" size={110} />
-          <p className="mt-3 text-mist" role="status">
+          <p className="mt-3 text-quest-muted" role="status">
             DATO đang chuẩn bị thử thách…
           </p>
         </section>
@@ -312,7 +312,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
                 <Icon size={22} />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-signal">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">
                   {meta.label} · {view.size}×{view.size}
                 </p>
                 <h1 className="truncate text-lg font-extrabold sm:text-xl">{view.name}</h1>
@@ -324,15 +324,15 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
                 <span className="sr-only">thời gian đã chơi</span>
               </span>
               <span className="g-stat" title="Số thao tác">
-                <span className="tabular-nums">{moves}</span> <span className="text-fog">bước</span>
+                <span className="tabular-nums">{moves}</span> <span className="text-quest-muted">bước</span>
               </span>
               <SaveBadge save={save} completed={completed} />
             </div>
           </div>
 
           <div className="mt-3 flex items-start gap-2">
-            <p className="flex-1 text-sm text-mist">
-              <b className="text-snow">Mục tiêu:</b> {howTo(view.engine, view.variant).goal}
+            <p className="flex-1 text-sm text-quest-muted">
+              <b className="text-quest-ink">Mục tiêu:</b> {howTo(view.engine, view.variant).goal}
             </p>
             <button type="button" className="btn btn-ghost !min-h-9 shrink-0 text-sm" onClick={() => setShowHowTo(true)}>
               <CircleHelp size={16} aria-hidden /> Cách chơi
@@ -363,7 +363,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
             {actionError && (
               <div className="g-feedback g-feedback--error" role="alert">
                 <p>{actionError.message}</p>
-                {isVerificationError(actionError.code) && <p className="mt-1 text-sm text-mist">{VERIFY_GUIDE}</p>}
+                {isVerificationError(actionError.code) && <p className="mt-1 text-sm text-quest-muted">{VERIFY_GUIDE}</p>}
               </div>
             )}
             {completed && !result && (
@@ -411,16 +411,16 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
                 </li>
               ))}
             </ol>
-            <p className="mt-3 text-xs text-fog">+{POINTS.challengeComplete} điểm khi hoàn thành. Không giới hạn số lần thử; “Chơi lại” không tốn lượt chơi.</p>
+            <p className="mt-3 text-xs text-quest-muted">+{POINTS.challengeComplete} điểm khi hoàn thành. Không giới hạn số lần thử; “Chơi lại” không tốn lượt chơi.</p>
           </section>
           <details className="rack p-4 text-sm" open>
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-              <BookOpen size={16} className="text-gold-400" aria-hidden /> Luật chơi
+              <BookOpen size={16} className="text-quest-amber" aria-hidden /> Luật chơi
             </summary>
             <div className="mt-2">
               <HowToContent engine={view.engine} variant={view.variant} />
             </div>
-            <details className="mt-3 text-xs text-fog">
+            <details className="mt-3 text-xs text-quest-muted">
               <summary className="cursor-pointer">Thao tác nâng cao (máy tính, bàn phím)</summary>
               <ul className="mt-1.5 list-disc space-y-1 pl-5">
                 {controlsHelp(view.engine).map((t) => (
@@ -428,7 +428,7 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
                 ))}
               </ul>
             </details>
-            <p className="mt-2 text-xs text-fog">Không giới hạn thời gian, không trừ điểm khi sai. Tiến độ tự lưu — tải lại trang vẫn giữ nguyên bảng.</p>
+            <p className="mt-2 text-xs text-quest-muted">Không giới hạn thời gian, không trừ điểm khi sai. Tiến độ tự lưu — tải lại trang vẫn giữ nguyên bảng.</p>
           </details>
           {devTools && !completed && (
             <button type="button" className="btn btn-secondary w-full text-sm" onClick={devSolve}>
@@ -475,11 +475,11 @@ export function ChallengePlayer({ runId, level, stage, devTools }: ChallengePlay
                   +{result.pointsAwarded} <span className="text-base font-bold">điểm</span>
                 </p>
               ) : (
-                <p className="mt-2 text-mist">Minigame này đã được tính điểm trước đó.</p>
+                <p className="mt-2 text-quest-muted">Minigame này đã được tính điểm trước đó.</p>
               )}
               {result.run && (
-                <p className="mt-1 text-sm text-mist">
-                  Điểm lượt: <b className="text-snow tabular-nums">{result.run.score}</b>/{POINTS.maxPerRun} · {result.run.challengesCompleted}/{POINTS.totalChallenges} màn
+                <p className="mt-1 text-sm text-quest-muted">
+                  Điểm lượt: <b className="text-quest-ink tabular-nums">{result.run.score}</b>/{POINTS.maxPerRun} · {result.run.challengesCompleted}/{POINTS.totalChallenges} màn
                 </p>
               )}
               {(result.run?.newMilestones.length ?? 0) > 0 && (
@@ -518,7 +518,7 @@ function SaveBadge({ save, completed }: { save: SaveState; completed: boolean })
   if (completed) return null;
   const label = save === 'saving' ? 'Đang lưu…' : save === 'saved' ? 'Đã lưu' : save === 'error' ? 'Chưa lưu được' : save === 'pending' ? 'Chưa lưu' : 'Tự lưu';
   return (
-    <span className={`g-stat ${save === 'error' ? 'text-noel-400' : save === 'saved' ? 'text-pine-300' : 'text-fog'}`} role="status" aria-live="polite">
+    <span className={`g-stat ${save === 'error' ? 'text-noel-600' : save === 'saved' ? 'text-pine-600' : 'text-quest-muted'}`} role="status" aria-live="polite">
       {save === 'saved' ? <CloudCheck size={15} aria-hidden /> : <Cloud size={15} aria-hidden />}
       <span className="hidden sm:inline">{label}</span>
       <span className="sr-only sm:hidden">{label}</span>
@@ -546,7 +546,7 @@ export function ConfirmDialog({ title, body, confirm, onConfirm, onCancel }: { t
         <h2 id="cf-title" className="text-lg font-bold">
           {title}
         </h2>
-        <p id="cf-body" className="mt-2 text-sm text-mist">
+        <p id="cf-body" className="mt-2 text-sm text-quest-muted">
           {body}
         </p>
         <div className="mt-5 flex justify-end gap-2">

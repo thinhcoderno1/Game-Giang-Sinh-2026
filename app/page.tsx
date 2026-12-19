@@ -1,13 +1,13 @@
 import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowUpRight, CalendarDays, Cloud, Gift, LogIn, Server, TicketPercent } from 'lucide-react';
-import { HeroDecor, HeroGiftRow } from '@/app/_components/HeroDecor';
+import { ArrowUpRight, CalendarDays, Cloud, Gift, Server, Snowflake, TicketPercent } from 'lucide-react';
+import { HeroJourney } from '@/app/_components/HeroJourney';
+import { HeroSnow, HeroSnowbank } from '@/app/_components/HeroSnow';
 import { PublicFooter, PublicHeader } from '@/components/campaign/PublicShell';
 import { Countdown } from '@/components/ui/Countdown';
-import { Snow } from '@/components/ui/Snow';
 import { getSessionUser } from '@/lib/auth/session';
-import { CAMPAIGN, TEASER_PRIZES } from '@/lib/campaign/definition';
+import { CAMPAIGN, POINTS, TEASER_PRIZES } from '@/lib/campaign/definition';
 import { campaignStatus, getCampaign } from '@/lib/campaign/service';
 import { toLocalDate } from '@/lib/campaign/time';
 import { getNow } from '@/lib/server/clock';
@@ -27,10 +27,8 @@ function untilLabel(endAt: Date): string {
   return `Đến hết ${d}/${m}/${y}`;
 }
 
-/** Nội dung dải băng: chỉ lặp lại thông tin đã công khai trên landing */
-const RIBBON = [CAMPAIGN.name, '8 màn chơi logic', ...TEASER_PRIZES.map((p) => p.name)];
-
 const PRIZE_ICON = { cloud: Cloud, server: Server, voucher: TicketPercent } as const;
+const PRIZE_TONE = { 'Cloud Platinum': 'ice', 'VPS AMD': 'pine', 'VPS Platinum': 'berry', Voucher: 'gold' } as const;
 
 /** Giữ nguyên từng cụm ("2GB RAM", "70%") trên một dòng; chỉ cho xuống dòng ở dấu phân cách */
 function Keep({ text, sep }: { text: string; sep: string }) {
@@ -58,8 +56,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   const dates = untilLabel(campaign.endAt);
 
   return (
-    <div className="pub-page pl">
-      <Snow density={0.8} />
+    <div className="pub-page pl-landing">
       <PublicHeader loggedIn={!!user} current="home" />
 
       <main id="main" className="pl-main">
@@ -79,17 +76,18 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
 
         {/* HERO */}
         <section className="pl-hero" aria-labelledby="pl-title">
-          <HeroDecor />
+          <HeroSnowbank />
+          <HeroSnow />
           <div className="pl-hero-copy">
-            <HeroGiftRow />
-            <p className="eyebrow">
-              <Gift size={16} aria-hidden />
+            <p className="pl-eyebrow">
+              <Snowflake size={17} aria-hidden />
               {CAMPAIGN.name}
             </p>
             <h1 id="pl-title" className="pl-title display-title">
               <span className="pl-title-a">{lineA}</span>
-              {lineB && <span className="pl-title-b text-gold-gradient">{lineB}</span>}
+              {lineB && <span className="pl-title-b">{lineB}</span>}
             </h1>
+            <p className="pl-intro">Thử sức với {POINTS.totalChallenges} màn chơi logic cùng DATO và săn quà Giáng sinh từ InterData.</p>
 
             <div className="pl-status">
               <p className="pl-status-dates">
@@ -109,80 +107,48 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             </div>
 
             <div className="pl-ctas">
-              {user ? (
-                <Link href="/game" className="btn btn-primary btn-hero btn-cta">
-                  Vào hành trình
-                  <span className="btn-cta-icon" aria-hidden>
-                    <ArrowUpRight size={22} />
-                  </span>
-                </Link>
-              ) : (
-                <>
-                  <Link href="/dang-ky" className="btn btn-primary btn-hero btn-cta">
-                    Đăng ký để chơi
-                    <span className="btn-cta-icon" aria-hidden>
-                      <ArrowUpRight size={22} />
-                    </span>
-                  </Link>
-                  <Link href="/dang-nhap" className="btn btn-secondary btn-hero">
-                    <LogIn size={20} aria-hidden /> Đăng nhập
-                  </Link>
-                </>
-              )}
+              <Link href={user ? '/game' : '/dang-ky'} className="btn btn-primary">
+                {user ? 'Vào hành trình' : 'Đăng ký để chơi'} <ArrowUpRight size={20} aria-hidden />
+              </Link>
+              {!user && <Link href="/dang-nhap" className="btn btn-secondary">Đăng nhập</Link>}
             </div>
           </div>
-
+          <HeroJourney />
         </section>
 
-        {/* Dải băng đỏ kiểu Canh Me — chỉ nhắc lại thông tin đã có trên trang (trang trí, ẩn với trình đọc màn hình) */}
-        <div className="pl-ribbon ribbon-red" aria-hidden>
-          <div className="pl-ribbon-track">
-            {[0, 1].map((k) => (
-              <span key={k} className="pl-ribbon-group">
-                {RIBBON.map((t) => (
-                  <span key={t} className="pl-ribbon-item">
-                    {t}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* GIẢI NỔI BẬT — chỉ 4 tên giải, không bảng quà / tồn kho / xác suất (V2 §6) */}
-        <section className="pl-prizes panel-program" aria-labelledby="pl-prizes-title">
-          <div className="pl-prizes-head">
-            <h2 id="pl-prizes-title" className="eyebrow">
-              <Gift size={16} aria-hidden /> Giải thưởng nổi bật
-            </h2>
-            <p className="pl-prizes-note">
-              Số lượng giới hạn, áp dụng điều kiện — <Link href="/rules#giai-thuong">xem thể lệ</Link>
-            </p>
-          </div>
-          <ul className="pl-prize-list">
-            {TEASER_PRIZES.map((p) => {
-              const Icon = PRIZE_ICON[p.icon];
-              return (
-                <li key={p.name} className="pl-prize">
-                  <span className="pl-prize-icon" aria-hidden>
-                    <Icon size={22} strokeWidth={2.2} />
-                  </span>
-                  <span className="pl-prize-name">
-                    {p.title}
+        <div className="pl-snowfield">
+          {/* GIẢI NỔI BẬT — chỉ 4 tên giải, không bảng quà / tồn kho / xác suất (V2 §6) */}
+          <section className="pl-prizes" aria-labelledby="pl-prizes-title">
+            <div className="pl-prizes-head">
+              <h2 id="pl-prizes-title" className="section-title pl-prizes-title">
+                <Gift size={23} aria-hidden /> Giải thưởng nổi bật
+              </h2>
+              <p className="pl-prizes-note">
+                Số lượng giới hạn, áp dụng điều kiện — <Link href="/rules#giai-thuong">xem thể lệ</Link>
+              </p>
+            </div>
+            <ul className="pl-prize-list">
+              {TEASER_PRIZES.map((p) => {
+                const Icon = PRIZE_ICON[p.icon];
+                return (
+                  <li key={p.name} className="pl-prize" data-tone={PRIZE_TONE[p.title]}>
+                    <Snowflake className="pl-prize-ornament" size={104} strokeWidth={1.1} aria-hidden />
+                    <span className="pl-prize-icon" aria-hidden>
+                      <Icon size={22} strokeWidth={2.2} />
+                    </span>
+                    <span className="pl-prize-name">{p.title}</span>
                     {p.spec && (
                       <span className="pl-prize-spec">
                         <Keep text={p.spec} sep=" - " />
                       </span>
                     )}
-                    <span className="pl-prize-em">
-                      <Keep text={p.highlight} sep=" / " />
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                    <strong className="pl-prize-em"><Keep text={p.highlight} sep=" / " /></strong>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
       </main>
 
       <PublicFooter />

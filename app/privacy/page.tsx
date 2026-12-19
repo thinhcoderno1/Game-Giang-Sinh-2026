@@ -68,7 +68,7 @@ export default function PrivacyPage() {
             <ul>
               <li><b>Tài khoản Game</b> (khi bạn đăng ký): họ và tên, email, trạng thái xác minh tài khoản, thời điểm tạo tài khoản và đăng nhập gần nhất. Mật khẩu chỉ được lưu dưới dạng băm một chiều Argon2id — không ai, kể cả quản trị viên, xem được mật khẩu gốc.</li>
               <li><b>Khi đăng nhập bằng Google</b>: mã định danh tài khoản Google, email, tên và ảnh đại diện (chỉ quyền openid, email, profile). Game không nhận mật khẩu Google và không truy cập dữ liệu khác trong tài khoản Google.</li>
-              <li><b>Khi nhận quà cấp vào Portal InterData</b>: email tài khoản Portal bạn nhập để nhân sự InterData đối chiếu thủ công. Game không kết nối hay truy cập tài khoản Portal.</li>
+              <li><b>Khi nhận voucher</b>: Game dùng email bạn đã đăng ký để gửi voucher sau khi bạn yêu cầu. Với yêu cầu cấp quà vào Portal trước đây, email Portal đã cung cấp được dùng để đối chiếu. Game không truy cập tài khoản Portal.</li>
               <li><b>Tiến trình chơi</b>: lượt chơi, minigame đã hoàn thành và trạng thái bảng đang chơi dở (lưu trên máy chủ để tự lưu tiến độ), điểm, cột mốc, quà đã nhận và yêu cầu sử dụng quà.</li>
               <li><b>Quan hệ giới thiệu</b>: ai mời ai và trạng thái hợp lệ của lượt mời.</li>
               <li><b>Tín hiệu kỹ thuật chống gian lận</b>: giá trị băm một chiều (hash) của địa chỉ IP và chuỗi nhận diện trình duyệt (User-Agent), giá trị băm HMAC của cookie thiết bị <code>dq_dev</code>. Không lưu địa chỉ IP gốc trong dữ liệu nghiệp vụ.</li>

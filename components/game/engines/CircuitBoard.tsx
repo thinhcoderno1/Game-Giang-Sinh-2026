@@ -33,7 +33,7 @@ const TileView = memo(function TileView({ tile, turns, powered, openDirs, index,
   const rotatable = tile.k === 'P' && !tile.l;
   const kindLabel = tile.k === 'S' ? 'nguồn điện' : tile.k === 'T' ? 'máy chủ đích' : tile.k === 'B' ? 'tường lửa' : tile.k === 'E' ? 'ô trống' : `cáp ${SHAPE_VI[shapeOf(tile.m)]}`;
   const label = `Hàng ${row}, cột ${col}: ${kindLabel}${active ? (powered ? ', có tín hiệu' : ', chưa có tín hiệu') : ''}${tile.l && tile.k === 'P' ? ', khóa hướng' : ''}`;
-  const stroke = powered ? 'var(--color-signal)' : '#4558a4';
+  const stroke = powered ? 'var(--color-brand-500)' : '#627da8';
 
   return (
     <button
@@ -50,9 +50,9 @@ const TileView = memo(function TileView({ tile, turns, powered, openDirs, index,
       }}
       onKeyDown={(e) => onKey(e, index)}
       onFocus={() => onFocus(index)}
-      className={`relative aspect-square min-w-0 select-none touch-manipulation focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400 ${
-        tile.k === 'B' ? 'bg-noel-600/15' : tile.l && tile.k === 'P' ? 'bg-night-700/70' : 'bg-night-800'
-      } ${rotatable && !disabled ? 'cursor-pointer hover:bg-night-700' : 'cursor-default'}`}
+      className={`relative aspect-square min-w-0 select-none touch-manipulation focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 ${
+        tile.k === 'B' ? 'bg-noel-600/15' : tile.l && tile.k === 'P' ? 'bg-quest-tint/70' : 'bg-brand-100'
+      } ${rotatable && !disabled ? 'cursor-pointer hover:bg-quest-tint' : 'cursor-default'}`}
     >
       <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden>
         {tile.k === 'B' && (
@@ -61,21 +61,20 @@ const TileView = memo(function TileView({ tile, turns, powered, openDirs, index,
             <path d="M16 39h68M16 61h68M40 16v23M62 39v22M38 61v23" stroke="#2c0a10" strokeWidth="4" />
           </g>
         )}
-        {tile.k === 'E' && <circle cx="50" cy="50" r="2.5" fill="#1d3591" />}
+        {tile.k === 'E' && <circle cx="50" cy="50" r="2.5" fill="#8aa9d8" />}
         {active && (
           <g style={{ transform: `rotate(${turns * 90}deg)`, transformOrigin: '50px 50px', transition: reducedMotion ? undefined : 'transform 160ms cubic-bezier(.3,.7,.4,1)' }}>
             {arms(tile.m).map((d) => (
-              <line key={`s${d}`} x1="50" y1="50" x2={ARM[d]![0]} y2={ARM[d]![1]} stroke="#050a14" strokeWidth="26" />
+              <line key={`s${d}`} x1="50" y1="50" x2={ARM[d]![0]} y2={ARM[d]![1]} stroke="#c7d6ee" strokeWidth="24" />
             ))}
             {arms(tile.m).map((d) => (
               <line key={`c${d}`} x1="50" y1="50" x2={ARM[d]![0]} y2={ARM[d]![1]} stroke={stroke} strokeWidth="14" />
             ))}
             {powered &&
-              !reducedMotion &&
               arms(tile.m).map((d) => (
-                <line key={`f${d}`} x1="50" y1="50" x2={ARM[d]![0]} y2={ARM[d]![1]} stroke="#e9fbff" strokeWidth="4" strokeDasharray="6 18" className="animate-signal" />
+                <line key={`f${d}`} x1="50" y1="50" x2={ARM[d]![0]} y2={ARM[d]![1]} stroke="#e9fbff" strokeWidth="4" strokeDasharray="6 18" />
               ))}
-            {tile.k === 'P' && <circle cx="50" cy="50" r={shapeOf(tile.m) === 'end' ? 15 : 10} fill={stroke} stroke="#050a14" strokeWidth="4" />}
+            {tile.k === 'P' && <circle cx="50" cy="50" r={shapeOf(tile.m) === 'end' ? 15 : 10} fill={stroke} stroke="#d9e6fb" strokeWidth="4" />}
           </g>
         )}
         {tile.k === 'S' && (
@@ -89,7 +88,7 @@ const TileView = memo(function TileView({ tile, turns, powered, openDirs, index,
             <rect x="25" y="24" width="50" height="52" rx="8" fill={powered ? '#17633d' : '#0a1d4f'} stroke={powered ? '#7fe0a8' : '#4558a4'} strokeWidth="4" />
             <rect x="33" y="33" width="34" height="7" rx="2" fill={powered ? '#7fe0a8' : '#1d3591'} />
             <rect x="33" y="46" width="34" height="7" rx="2" fill={powered ? '#7fe0a8' : '#1d3591'} />
-            <circle cx="40" cy="64" r="4" fill={powered ? '#5fb6ff' : '#1d3591'} className={powered && !reducedMotion ? 'animate-glow' : undefined} />
+            <circle cx="40" cy="64" r="4" fill={powered ? '#5fb6ff' : '#1d3591'} />
             <circle cx="52" cy="64" r="4" fill={powered ? '#ffc247' : '#1d3591'} />
             <circle cx="64" cy="64" r="4" fill={powered ? '#ed6271' : '#1d3591'} />
           </g>
@@ -180,7 +179,7 @@ export function CircuitBoard({ publicData, state, onChange, disabled, reducedMot
 
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <p className="text-xs text-fog" aria-live="polite">
+      <p className="text-xs text-quest-muted" aria-live="polite">
         {solved ? 'Toàn bộ máy chủ đã có tín hiệu.' : `${ev.connectedSinks}/${ev.totalSinks} máy chủ có tín hiệu${showOpenPorts ? ` · ${ev.openPorts.length} cổng hở` : ' · chế độ bóng tối'}`}
       </p>
       <div
@@ -188,7 +187,7 @@ export function CircuitBoard({ publicData, state, onChange, disabled, reducedMot
         role="grid"
         aria-label={`Bảng mạch ${size}×${size}`}
         aria-disabled={disabled || undefined}
-        className={`grid w-full gap-px overflow-hidden rounded-xl border-2 bg-night-950 p-px transition-colors ${solved ? 'border-pine-400' : 'border-signal/25'}`}
+        className={`grid w-full gap-px overflow-hidden rounded-xl border-2 bg-quest-canvas p-px transition-colors ${solved ? 'border-pine-400' : 'border-brand-500/25'}`}
         style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
       >
         {rows.map((r) => (
