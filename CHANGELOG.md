@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-19 — Favicon InterData
+- Thay `app/icon.svg` bằng `app/icon.png` (biểu tượng InterData, file do người quản lý cung cấp, 256×256) + `app/apple-icon.png` cho iOS. `proxy.ts` bỏ qua 2 đường dẫn mới thay cho `icon.svg`.
+
 ## 2026-12-17 — Mỗi màn 1 minigame (8 thử thách/lượt)
 - Quyết định người quản lý: 24 minigame quá lâu → **8 màn × 1 minigame**. **+30 điểm/màn**, tối đa 240 → mốc 30/90/150/180/240 và quà **giữ nguyên** (đạt sau màn 1/3/5/6/8).
 - Màn: 1 Sudoku mini 3×3 · 2 Bật đèn · 3 Nối mạch 4×4 · 4 Tô ô hình 6×6 · 5 Sudoku 0/1 6×6 · 6 Nối mạch 6×6 · 7 Tô ô hình 8×8 · 8 Nối mạch trong bóng tối 8×8 (giữ thông số độ khó v4). Ước 18–33 phút/lượt.

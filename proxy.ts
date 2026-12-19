@@ -63,7 +63,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|assets|robots.txt|sitemap.xml|opengraph-image).*)',
+      source: '/((?!api|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|assets|robots.txt|sitemap.xml|opengraph-image).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },
