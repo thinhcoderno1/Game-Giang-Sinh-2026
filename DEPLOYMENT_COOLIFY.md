@@ -75,7 +75,7 @@ Nếu cấu hình sai (mock auth, dev tools, thiếu Turnstile, thiếu cả Goo
    - Authorized JavaScript origins: `https://noel.interdata.vn` (staging thêm domain staging).
    - Authorized redirect URIs: `https://noel.interdata.vn/auth/google/callback` (phải **trùng tuyệt đối**, kể cả https và không có `/` cuối). Máy dev: `http://localhost:3000/auth/google/callback`.
 6. Sao chép **Client ID** → `GOOGLE_CLIENT_ID`; **Client secret** → `GOOGLE_CLIENT_SECRET` (đánh dấu Secret trên Coolify, không gửi qua chat/email, không commit).
-7. Redeploy. Kiểm thử: đăng ký mới bằng Google; đăng xuất → đăng nhập lại; tạo tài khoản email rồi bấm Google cùng email (phải hỏi mật khẩu để liên kết); bấm Google rồi "Hủy" (phải quay về trang đăng nhập với thông báo).
+7. Redeploy. Thử đăng nhập với tài khoản đã liên kết và với một email Google chưa có tài khoản. Email chưa có tài khoản được đưa về trang đăng ký bằng email và mật khẩu. Khi dùng Google với email trùng tài khoản Game đã xác minh mà chưa liên kết, hệ thống yêu cầu xác nhận bằng mật khẩu. Nếu hủy đăng nhập Google, ứng dụng đưa người dùng về trang đăng nhập và hiển thị thông báo.
 
 Game dùng Authorization Code + PKCE (S256) + state + nonce, kiểm tra chữ ký id_token qua JWKS của Google. Không lưu access token / refresh token của Google.
 

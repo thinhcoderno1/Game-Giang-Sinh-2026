@@ -119,7 +119,7 @@ export async function claimFinal(user: User, runId: string, now: Date, rng: Rand
         sourceType: 'FINAL',
         sourceKey: runId,
         rewardDefinitionId: prize.id,
-        expiresAt: campaign.redeemUntil,
+        expiresAt: fresh.redeemUntil,
         drawAudit: {
           configVersion: CONFIG_VERSION,
           r1: draw.r1,

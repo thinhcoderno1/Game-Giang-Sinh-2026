@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Crown, FastForward, Gem, Gift, Lock, ShieldCheck, Sparkles, Vault } from 'lucide-react';
 import { POINTS } from '@/lib/campaign/definition';
+import { formatExpiryVi } from '@/lib/campaign/time';
 import type { PublicReward } from '@/lib/services/rewards';
 import { api } from '@/lib/client/api';
 import { useReducedMotion } from '@/lib/client/hooks';
@@ -135,7 +136,7 @@ export function TreasureClient({
               <Link href={verifyHref(`/game/${runId}/treasure`)} prefetch={false} className="btn btn-gold btn-hero">
                 <ShieldCheck size={22} aria-hidden /> Xác minh để mở kho quà
               </Link>
-              <p className="mt-3 max-w-sm text-sm text-quest-muted">Bạn đã đủ điều kiện! Xác minh tài khoản bằng Google (1 lần) để mở kho quà — mỗi tài khoản Google chỉ xác minh được một tài khoản Game.</p>
+              <p className="mt-3 max-w-sm text-sm text-quest-muted">Bạn đã đủ điểm và số màn. Hãy xác minh email để mở kho quà.</p>
             </>
           ) : (
             <button type="button" className="btn btn-gold btn-hero" onClick={open} disabled={!eligible || busy} aria-busy={busy}>
@@ -168,7 +169,7 @@ export function TreasureClient({
             {reward.status === 'AVAILABLE' && reward.voucherDelivery && reward.voucherDelivery !== 'SENT' && (
               <p className="mt-3 text-sm text-quest-ink">Quà đã vào Kho quà của tôi. Bấm <b>NHẬN QUÀ</b> khi voucher sẵn sàng để nhận qua email đăng ký.</p>
             )}
-            <p className="mt-2 text-sm text-quest-muted">Hạn sử dụng: {new Date(reward.expiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>
+            <p className="mt-2 text-sm text-quest-muted">Hạn sử dụng {formatExpiryVi(new Date(reward.expiresAt))}</p>
             <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
               <Dato kind="love" pose="present" size={90} />
               <div className="flex flex-col gap-2">

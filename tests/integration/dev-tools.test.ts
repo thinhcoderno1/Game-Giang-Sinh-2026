@@ -26,11 +26,11 @@ describe('Công cụ giả lập (DEV-only)', () => {
     expect(() => assertDevTools()).toThrowError(expect.objectContaining({ code: 'NOT_FOUND' }));
   });
 
-  it('simulateReferrals: 10 bạn vượt màn 1 → người mời được thêm đúng 1 lượt', async () => {
+  it('simulateReferrals: 5 bạn vượt 3 màn đầu → người mời được thêm đúng 1 lượt', async () => {
     const u = await makeUser();
     await ensureParticipant(await getCampaign(), u, NOW);
-    await simulateReferrals(u, 10, true, NOW);
-    expect(await prisma.referral.count({ where: { inviterId: u.id, status: 'QUALIFIED' } })).toBe(10);
+    await simulateReferrals(u, 5, true, NOW);
+    expect(await prisma.referral.count({ where: { inviterId: u.id, status: 'QUALIFIED' } })).toBe(5);
     expect(await prisma.runGrant.count({ where: { userId: u.id, source: 'REFERRAL' } })).toBe(1);
   });
 

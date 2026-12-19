@@ -53,11 +53,11 @@ export function HeroSnowbank() {
         <linearGradient id={surface} x2="0" y2="1">
           <stop stopColor="#fff" />
           <stop offset=".66" stopColor="#e1effd" />
-          <stop offset="1" stopColor="var(--pl-snow-surface)" />
+          <stop offset="1" stopColor="var(--christmas-snow-surface)" />
         </linearGradient>
         <linearGradient id={foreground} x2="0" y2="1">
           <stop stopColor="#f0f7ff" />
-          <stop offset="1" stopColor="var(--pl-snow-surface)" />
+          <stop offset="1" stopColor="var(--christmas-snow-surface)" />
         </linearGradient>
       </defs>
       <path d="M0 52C95 27 183 46 259 69S412 86 493 72 618 30 705 43 820 79 921 65 1050 19 1164 27 1324 82 1440 41V144H0Z" fill={`url(#${depth})`} />

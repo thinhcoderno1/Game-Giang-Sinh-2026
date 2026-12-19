@@ -83,7 +83,7 @@ function GoogleMark() {
 
 /** Chuyển sang Google OAuth (GET → server tạo state/PKCE/nonce). Ẩn thao tác nếu Google chưa được cấu hình. */
 /** link = liên kết Google vào tài khoản ĐANG đăng nhập (dùng để xác minh tài khoản) */
-export function GoogleButton({ enabled, returnTo, link = false, label = 'Tiếp tục với Google' }: { enabled: boolean; returnTo: string; link?: boolean; label?: string }) {
+export function GoogleButton({ enabled, returnTo, link = false, label = 'Đăng nhập bằng Google' }: { enabled: boolean; returnTo: string; link?: boolean; label?: string }) {
   const [going, setGoing] = useState(false);
   if (!enabled) {
     return (

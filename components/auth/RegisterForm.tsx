@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { api } from '@/lib/client/api';
 import { fieldErrors, PASSWORD_MIN, registerSchema, type FieldErrors } from '@/lib/auth/schemas';
+import { REFERRAL } from '@/lib/campaign/definition';
 import { CaptchaField, type CaptchaConfig } from './CaptchaField';
-import { Divider, FormAlert, GoogleButton, PasswordField, SubmitButton, TextField } from './fields';
+import { FormAlert, PasswordField, SubmitButton, TextField } from './fields';
 
 type Field = 'name' | 'email' | 'password' | 'confirmPassword';
 
-export function RegisterForm({ captcha, googleEnabled, returnTo, invited }: { captcha: CaptchaConfig; googleEnabled: boolean; returnTo: string; invited: boolean }) {
+export function RegisterForm({ captcha, returnTo, invited }: { captcha: CaptchaConfig; returnTo: string; invited: boolean }) {
   const [v, setV] = useState<Record<Field, string>>({ name: '', email: '', password: '', confirmPassword: '' });
   const [accept, setAccept] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -71,7 +72,7 @@ export function RegisterForm({ captcha, googleEnabled, returnTo, invited }: { ca
 
   return (
     <form onSubmit={onSubmit} noValidate className="auth-form">
-      {invited && <FormAlert tone="info">Bạn được bạn bè mời tham gia. Tạo tài khoản, hoàn thành màn 1 và xác minh tài khoản (bằng Google) để lời mời được ghi nhận.</FormAlert>}
+      {invited && <FormAlert tone="info">Bạn được bạn bè mời tham gia. Hãy tạo tài khoản, xác minh email và hoàn thành {REFERRAL.qualifyingLevels} màn đầu để lượt mời được tính.</FormAlert>}
       {formError && <FormAlert tone="error">{formError}</FormAlert>}
       <TextField label="Họ và tên" name="name" autoComplete="name" maxLength={60} {...bind('name')} />
       <TextField label="Email" type="email" name="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} {...bind('email')} />
@@ -90,8 +91,6 @@ export function RegisterForm({ captcha, googleEnabled, returnTo, invited }: { ca
       </div>
       <CaptchaField config={captcha} onToken={setCaptchaToken} resetKey={captchaReset} />
       <SubmitButton busy={busy}>{busy ? 'Đang đăng ký…' : 'Đăng ký'}</SubmitButton>
-      <Divider />
-      <GoogleButton enabled={googleEnabled} returnTo={returnTo} />
       <p className="auth-switch">
         Đã có tài khoản?{' '}
         <Link href={`/dang-nhap${returnTo !== '/game' ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`} className="auth-link">Đăng nhập</Link>

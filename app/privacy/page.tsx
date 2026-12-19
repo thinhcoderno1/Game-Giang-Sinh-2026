@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { PublicShell, supportUrl } from '@/components/campaign/PublicShell';
+import Link from 'next/link';
+import { PublicShell } from '@/components/campaign/PublicShell';
 import { CAMPAIGN } from '@/lib/campaign/definition';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Quyền riêng tư',
-  description: `Dữ liệu ${CAMPAIGN.name} xử lý, mục đích sử dụng và danh sách cookie.`,
+  description: `Cách ${CAMPAIGN.name} sử dụng dữ liệu và cookie, cùng các lựa chọn của người chơi.`,
   alternates: { canonical: '/privacy' },
 };
 
@@ -13,16 +14,9 @@ const TOC = [
   { id: 'du-lieu', t: 'Dữ liệu chúng tôi xử lý' },
   { id: 'khong-thu-thap', t: 'Dữ liệu không thu thập' },
   { id: 'muc-dich', t: 'Mục đích sử dụng' },
-  { id: 'cookie', t: 'Cookie & lưu trữ trình duyệt' },
+  { id: 'cookie', t: 'Cookie và lựa chọn của bạn' },
+  { id: 'dich-vu', t: 'Dịch vụ hỗ trợ' },
   { id: 'lien-he', t: 'Liên hệ' },
-] as const;
-
-const COOKIES = [
-  { name: 'dq_session', kind: 'Cookie', purpose: 'Phiên đăng nhập tài khoản Game (HttpOnly). "Ghi nhớ đăng nhập": 30 ngày; nếu không: hết khi đóng trình duyệt.', need: 'Bắt buộc' },
-  { name: 'dq_csrf', kind: 'Cookie', purpose: 'Mã chống giả mạo yêu cầu (CSRF) cho mọi thao tác ghi.', need: 'Bắt buộc' },
-  { name: 'dq_ref', kind: 'Cookie', purpose: 'Ghi nhận đường dẫn mời bạn đã mở (có chữ ký), chỉ để xét điều kiện mời bạn bè.', need: 'Chỉ khi mở link mời' },
-  { name: 'dq_dev', kind: 'Cookie', purpose: 'ID thiết bị ngẫu nhiên có chữ ký, dùng chống gian lận. Máy chủ chỉ lưu giá trị băm HMAC của ID này.', need: 'Bắt buộc' },
-  { name: 'Tùy chọn âm thanh', kind: 'localStorage', purpose: 'Ghi nhớ bạn bật hay tắt âm thanh trong game. Chỉ lưu trên máy bạn.', need: 'Tùy chọn' },
 ] as const;
 
 function H2({ n, children }: { n: number; children: React.ReactNode }) {
@@ -35,20 +29,14 @@ function H2({ n, children }: { n: number; children: React.ReactNode }) {
 }
 
 export default function PrivacyPage() {
-  const support = supportUrl();
   return (
     <PublicShell current="privacy">
       <header className="doc-hero">
         <div>
-          <p className="doc-kicker">Quyền riêng tư</p>
-          <h1 className="doc-title">Thông tin xử lý dữ liệu</h1>
+          <h1 className="doc-title">Chính sách quyền riêng tư</h1>
           <p className="doc-meta">Áp dụng cho {CAMPAIGN.name}</p>
         </div>
       </header>
-
-      <div role="note" className="doc-draft">
-        <b>BẢN NHÁP KỸ THUẬT</b> — mô tả đúng dữ liệu hệ thống game đang xử lý. Thời hạn lưu trữ và đầu mối liên hệ chờ InterData phê duyệt theo chính sách bảo vệ dữ liệu cá nhân.
-      </div>
 
       <div className="doc-layout">
         <nav className="doc-toc" aria-label="Mục lục">
@@ -66,61 +54,56 @@ export default function PrivacyPage() {
           <section id="du-lieu">
             <H2 n={1}>Dữ liệu chúng tôi xử lý</H2>
             <ul>
-              <li><b>Tài khoản Game</b> (khi bạn đăng ký): họ và tên, email, trạng thái xác minh tài khoản, thời điểm tạo tài khoản và đăng nhập gần nhất. Mật khẩu chỉ được lưu dưới dạng băm một chiều Argon2id — không ai, kể cả quản trị viên, xem được mật khẩu gốc.</li>
-              <li><b>Khi đăng nhập bằng Google</b>: mã định danh tài khoản Google, email, tên và ảnh đại diện (chỉ quyền openid, email, profile). Game không nhận mật khẩu Google và không truy cập dữ liệu khác trong tài khoản Google.</li>
-              <li><b>Khi nhận voucher</b>: Game dùng email bạn đã đăng ký để gửi voucher sau khi bạn yêu cầu. Với yêu cầu cấp quà vào Portal trước đây, email Portal đã cung cấp được dùng để đối chiếu. Game không truy cập tài khoản Portal.</li>
-              <li><b>Tiến trình chơi</b>: lượt chơi, minigame đã hoàn thành và trạng thái bảng đang chơi dở (lưu trên máy chủ để tự lưu tiến độ), điểm, cột mốc, quà đã nhận và yêu cầu sử dụng quà.</li>
-              <li><b>Quan hệ giới thiệu</b>: ai mời ai và trạng thái hợp lệ của lượt mời.</li>
-              <li><b>Tín hiệu kỹ thuật chống gian lận</b>: giá trị băm một chiều (hash) của địa chỉ IP và chuỗi nhận diện trình duyệt (User-Agent), giá trị băm HMAC của cookie thiết bị <code>dq_dev</code>. Không lưu địa chỉ IP gốc trong dữ liệu nghiệp vụ.</li>
-              <li><b>Tín hiệu rủi ro</b> phát sinh từ các dữ liệu trên (ví dụ nhiều tài khoản trên cùng thiết bị) để bộ phận vận hành rà soát thủ công. Tín hiệu rủi ro không thay đổi tỷ lệ trúng thưởng.</li>
+              <li><b>Tài khoản Game.</b> Bạn đăng ký bằng họ tên, email và mật khẩu. Game ghi nhận thời điểm tạo tài khoản, trạng thái xác minh email và lần đăng nhập gần nhất. Mật khẩu được lưu dưới dạng băm một chiều để bảo mật.</li>
+              <li><b>Xác minh email.</b> Game gửi liên kết xác nhận đến địa chỉ email bạn dùng để đăng ký. Bạn có thể dùng Gmail, Zoho, Outlook hoặc dịch vụ email khác.</li>
+              <li><b>Tiến độ và phần thưởng.</b> Game lưu lượt chơi, trạng thái màn đang chơi, điểm, cột mốc và lịch sử quà để bạn có thể chơi tiếp và xem lại quà. Sau khi xác minh email, bấm <b>NHẬN QUÀ</b> để nhận voucher tại chính địa chỉ email đã đăng ký tài khoản Game.</li>
+              <li><b>Lời mời bạn bè.</b> Game ghi nhận người giới thiệu và trạng thái của lời mời. Người mời có thể xem tên hiển thị đã rút gọn và trạng thái lời mời trong lịch sử giới thiệu.</li>
+              <li><b>Thông tin kỹ thuật.</b> Để bảo vệ tài khoản và phát hiện gian lận, Game lưu các giá trị đã băm từ địa chỉ IP (khi có), thông tin nhận diện trình duyệt và mã ngẫu nhiên do Game cấp cho trình duyệt. Bộ phận vận hành dùng các tín hiệu này khi cần rà soát tài khoản hoặc lượt mời.</li>
             </ul>
           </section>
 
           <section id="khong-thu-thap">
             <H2 n={2}>Dữ liệu không thu thập</H2>
             <ul>
-              <li><b>Mật khẩu Portal InterData và mật khẩu Google</b> — game không bao giờ hỏi hay lưu các mật khẩu này.</li>
-              <li>Danh bạ, vị trí, thông tin thanh toán.</li>
-              <li>Dấu vân tay trình duyệt (browser fingerprint): cookie thiết bị chỉ là một ID ngẫu nhiên.</li>
+              <li>Mật khẩu của các tài khoản ngoài Game.</li>
+              <li>Danh bạ, vị trí GPS và thông tin thanh toán của bạn.</li>
             </ul>
           </section>
 
           <section id="muc-dich">
             <H2 n={3}>Mục đích sử dụng</H2>
             <p>
-              Vận hành chương trình, xác định quyền nhận quà và lượt chơi, ngăn chặn gian lận, hỗ trợ khiếu nại và đối soát. Dữ liệu không được bán và không dùng cho mục đích khác ngoài chương trình khi chưa được InterData công bố.
+              Chúng tôi dùng dữ liệu để vận hành tài khoản và lưu tiến độ chơi, tính lượt mời, xác định điều kiện nhận quà, gửi email xác minh hoặc đặt lại mật khẩu, gửi voucher và hỗ trợ người chơi. Dữ liệu kỹ thuật cũng giúp phát hiện gian lận và rà soát bất thường trong lượt chơi.
+            </p>
+            <p>
+              Chúng tôi ghi nhận một số sự kiện trong Game, như bắt đầu lượt, hoàn thành màn và nhận quà, để theo dõi hoạt động của chương trình. Chúng tôi không bán dữ liệu người chơi.
             </p>
           </section>
 
           <section id="cookie">
-            <H2 n={4}>Cookie & lưu trữ trình duyệt</H2>
-            <div className="doc-scroll">
-              <table className="doc-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Tên</th>
-                    <th scope="col">Mục đích</th>
-                    <th scope="col">Loại</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {COOKIES.map((c) => (
-                    <tr key={c.name}>
-                      <td>{c.name.startsWith('dq_') ? <code>{c.name}</code> : c.name}<br /><span className="pl-muted">{c.kind}</span></td>
-                      <td>{c.purpose}</td>
-                      <td>{c.need}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p>Game không dùng cookie quảng cáo hay công cụ theo dõi của bên thứ ba.</p>
+            <H2 n={4}>Cookie và lựa chọn của bạn</H2>
+            <p>Cookie giúp trình duyệt ghi nhớ phiên đăng nhập và bảo vệ các thao tác khi chơi. Game cũng lưu một số tùy chọn ngay trên thiết bị của bạn.</p>
+            <ul>
+              <li><b>Đăng nhập và bảo mật.</b> Cookie giữ bạn đăng nhập khi chuyển trang, bảo vệ các thao tác như bắt đầu lượt chơi hoặc nhận quà, và giúp phát hiện hành vi gian lận. Nếu chọn “Ghi nhớ đăng nhập”, phiên có thể duy trì tối đa 30 ngày.</li>
+              <li><b>Ghi nhận lời mời.</b> Khi bạn mở đường dẫn mời hợp lệ, Game ghi nhớ liên kết đó để ghi nhận người giới thiệu nếu bạn đăng ký tài khoản mới.</li>
+              <li><b>Tùy chọn trên trình duyệt.</b> Trình duyệt ghi nhớ tùy chọn âm thanh và những hướng dẫn minigame bạn đã xem.</li>
+            </ul>
+            <p>Game không dùng cookie cho quảng cáo. Bạn có thể chặn hoặc xóa dữ liệu của trang trong cài đặt trình duyệt. Thao tác này có thể yêu cầu bạn đăng nhập lại, làm mất thông tin lời mời chưa ghi nhận hoặc đặt lại các tùy chọn trên thiết bị.</p>
+            <p>Khi đăng ký, hãy đọc chính sách này và <Link href="/rules">thể lệ chương trình</Link> trước khi xác nhận đồng ý trên biểu mẫu.</p>
+          </section>
+
+          <section id="dich-vu">
+            <H2 n={5}>Dịch vụ hỗ trợ</H2>
+            <ul>
+              <li><b>Cloudflare Turnstile.</b> Khi chương trình bật kiểm tra chống bot, Turnstile có thể xử lý các tín hiệu kỹ thuật như địa chỉ IP và thông tin trình duyệt để xác minh thao tác. <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Thông tin quyền riêng tư của Turnstile</a>.</li>
+              <li><b>Dịch vụ gửi email.</b> Hệ thống gửi thư sử dụng địa chỉ nhận và nội dung thư để chuyển email của chương trình đến hộp thư của bạn.</li>
+            </ul>
           </section>
 
           <section id="lien-he">
-            <H2 n={5}>Liên hệ</H2>
+            <H2 n={6}>Liên hệ</H2>
             <p>
-              Mọi yêu cầu về dữ liệu vui lòng gửi qua <a href={support} target="_blank" rel="noopener noreferrer">kênh hỗ trợ chính thức của InterData</a> (đầu mối chờ xác nhận).
+              Nếu có câu hỏi về quyền riêng tư hoặc muốn yêu cầu xem, chỉnh sửa hay xóa thông tin của mình, vui lòng liên hệ <a href="https://interdata.vn/">interdata.vn</a> hoặc <a href="tel:1900636822">1900 636 822</a>.
             </p>
           </section>
         </article>

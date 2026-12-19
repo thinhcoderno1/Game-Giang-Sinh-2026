@@ -31,7 +31,11 @@ export async function GET(req: NextRequest) {
       const q = new URLSearchParams({ lienket: r.token, email: r.email, returnTo: r.returnTo });
       return to(`/dang-nhap?${q.toString()}`);
     }
-    await finishLogin(r.user, { isNewUser: r.isNewUser, remember: true, method: 'google' }, now);
+    if (r.kind === 'register-with-email') {
+      const q = new URLSearchParams({ thongbao: 'dang-ky-email', returnTo: r.returnTo });
+      return to(`/dang-ky?${q.toString()}`);
+    }
+    await finishLogin(r.user, { isNewUser: false, remember: true, method: 'google' }, now);
     return to(playGap(r.user) ? '/xac-thuc-email' : r.returnTo);
   } catch (e) {
     console.error('[auth/google/callback] failed:', e instanceof Error ? e.message : 'unknown');

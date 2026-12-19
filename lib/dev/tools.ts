@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/db';
 import { devToolsEnabled, getEnv } from '@/lib/env';
 import { bootstrapCampaign } from '@/lib/campaign/bootstrap';
+import { verificationGap } from '@/lib/auth/session';
 import { CONFIG_VERSION, LEVELS, POINTS, REFERRAL, TOTAL_WEIGHT_BP } from '@/lib/campaign/definition';
 import { getCampaign } from '@/lib/campaign/service';
 import type { User } from '@/lib/generated/prisma/client';
@@ -84,9 +85,11 @@ export async function skipTo(user: User, level: number, stage: number, now: Date
   return run.runId;
 }
 
-/** Tạo N người được mời giả lập (tài khoản mới, đã xác thực) và (tuỳ chọn) cho họ vượt màn 1 qua service thật */
+/** Tạo người được mời giả lập đã xác minh và có thể cho họ vượt đủ các màn đầu. */
 export async function simulateReferrals(inviter: User, count: number, completeLevel1: boolean, now: Date): Promise<{ created: number }> {
   assertDevTools();
+  const gap = verificationGap(inviter);
+  if (gap) throw new AppError(gap.code, gap.message);
   const c = await getCampaign();
   const p = await prisma.campaignUser.findUnique({ where: { campaignId_userId: { campaignId: c.id, userId: inviter.id } } });
   if (!p) throw new AppError('VALIDATION_FAILED', 'Hãy vào trang Hành trình một lần để tạo mã giới thiệu trước.');

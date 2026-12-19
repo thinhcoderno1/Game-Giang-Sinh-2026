@@ -323,7 +323,7 @@ export async function submitChallenge(user: User, runId: string, level: number, 
     await tx.pointEvent.create({
       data: { campaignId: campaign.id, userId: user.id, runId: run.id, sourceType: 'CHALLENGE_COMPLETE', sourceKey: challengeSourceKey(run.id, level, stage), points: POINTS.challengeComplete },
     });
-    const evaluation = await evaluateRun(tx, { campaignId: campaign.id, userId: user.id, runId: run.id, redeemUntil: campaign.redeemUntil, participantStatus: participant.status });
+    const evaluation = await evaluateRun(tx, { campaignId: campaign.id, userId: user.id, runId: run.id, redeemUntil: fresh.redeemUntil, participantStatus: participant.status });
     await audit(tx, { actorType: 'USER', actorId: user.id, action: 'CHALLENGE_COMPLETED', entityType: 'run', entityId: run.id, after: { level, stage, engine: def.engine, solveMs, score: evaluation.score } });
     await track(tx, 'challenge_completed', `${run.id}:${level}:${stage}`, user.id, { level, stage, solveMs });
     return { solved: true, alreadyCompleted: false, pointsAwarded: POINTS.challengeComplete, run: evaluation, solveMs, saveCount: p.saveCount };

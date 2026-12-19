@@ -13,7 +13,7 @@ export default async function GamePage() {
   const user = await pagePlayer('/game');
   const d = await getDashboard(user, await getNow());
   return (
-    <AppShell userName={d.user.displayName} active="game" hud={{ score: d.currentRun?.score ?? null, runsAvailable: d.runs.available }}>
+    <AppShell className="g-shell--christmas" userName={d.user.displayName} active="game" hud={{ score: d.currentRun?.score ?? null, runsAvailable: d.runs.available }}>
       <GameHome d={d} />
     </AppShell>
   );

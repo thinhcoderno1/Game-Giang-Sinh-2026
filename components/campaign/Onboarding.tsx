@@ -109,7 +109,7 @@ const STEPS: Step[] = [
           </li>
           <li>
             <Ticket size={16} className="mr-1 inline text-brand-600" aria-hidden />
-            Mỗi tài khoản có 1 lượt chơi. {REFERRAL.message} — lượt mới là {POINTS.totalChallenges} màn với đề hoàn toàn mới.
+            Mỗi tài khoản có 1 lượt mặc định. Mời {REFERRAL.perExtraRun} bạn hợp lệ để nhận thêm 1 lượt, tối đa {REFERRAL.maxRuns} lượt chơi. Xác minh email để nhận quà và mời bạn bè.
           </li>
           <li>Đăng nhập hay xem hướng dẫn không tốn lượt. Lượt chỉ được tính khi bạn bấm “Bắt đầu lượt chơi”.</li>
         </ul>

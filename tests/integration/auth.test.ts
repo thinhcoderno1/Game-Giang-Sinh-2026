@@ -65,6 +65,17 @@ const gid = (over: Partial<GoogleIdentity> = {}): GoogleIdentity => ({
 });
 const ST = { linkUserId: null, returnTo: '/game' };
 
+async function makeLegacyGoogleUser(g: GoogleIdentity) {
+  return prisma.user.create({
+    data: {
+      email: g.email,
+      emailVerifiedAt: NOW,
+      verifiedAt: NOW,
+      oauthAccounts: { create: { provider: 'google', providerSubject: g.sub, email: g.email } },
+    },
+  });
+}
+
 beforeEach(async () => {
   await resetDb();
   await setupCampaign();
@@ -115,7 +126,7 @@ describe('Đăng ký email + mật khẩu', () => {
     expect(await prisma.devMail.count({ where: { to: 'an.nguyen@example.test' } })).toBe(0);
     // Khi người chơi chủ động xin link xác minh qua email: token chỉ lưu dạng băm
     await resendVerification(u);
-    expect((await prisma.devMail.findFirstOrThrow({ where: { to: 'an.nguyen@example.test' } })).subject).toMatch(/Xác minh tài khoản/);
+    expect((await prisma.devMail.findFirstOrThrow({ where: { to: 'an.nguyen@example.test' } })).subject).toMatch(/Xác minh email/);
     const token = await lastMailToken('an.nguyen@example.test');
     expect(await prisma.authToken.count({ where: { id: token } })).toBe(0);
     expect(await prisma.authToken.count({ where: { id: sha256(token), purpose: 'EMAIL_VERIFY' } })).toBe(1);
@@ -211,9 +222,9 @@ describe('Đăng nhập email + mật khẩu', () => {
   });
 
   it('tài khoản chỉ dùng Google (không mật khẩu) → thông báo chung, không lộ thông tin', async () => {
-    const r = await resolveGoogleIdentity(gid({ email: 'chigoogle@gmail.test' }), ST, NOW);
-    expect(r.kind).toBe('login');
-    expect(await code(authenticatePassword({ email: 'chigoogle@gmail.test', password: 'bất kỳ mật khẩu' }, NOW))).toBe('INVALID_CREDENTIALS');
+    const g = gid({ email: 'chigoogle@gmail.test' });
+    await makeLegacyGoogleUser(g);
+    expect(await code(authenticatePassword({ email: g.email, password: 'bất kỳ mật khẩu' }, NOW))).toBe('INVALID_CREDENTIALS');
   });
 });
 
@@ -269,17 +280,20 @@ describe('Quên / đặt lại mật khẩu', () => {
   });
 });
 
-describe('Google OAuth — tạo tài khoản & liên kết an toàn', () => {
-  it('email mới → tạo tài khoản đã xác thực, không mật khẩu; đăng nhập lại → cùng tài khoản', async () => {
+describe('Google OAuth — đăng nhập và liên kết tài khoản hiện có', () => {
+  it('email mới → chuyển sang đăng ký bằng email và mật khẩu', async () => {
     const g = gid();
-    const r1 = await resolveGoogleIdentity(g, ST, NOW);
-    if (r1.kind !== 'login') throw new Error('expected login');
-    expect(r1.isNewUser).toBe(true);
-    expect(r1.user.passwordHash).toBeNull();
-    expect(verificationGap(r1.user)).toBeNull();
-    const r2 = await resolveGoogleIdentity(g, ST, NOW);
-    expect(r2.kind === 'login' && r2.user.id).toBe(r1.user.id);
-    expect(r2.kind === 'login' && r2.isNewUser).toBe(false);
+    expect(await resolveGoogleIdentity(g, { ...ST, returnTo: '/rewards' }, NOW))
+      .toEqual({ kind: 'register-with-email', returnTo: '/rewards' });
+    expect(await prisma.user.count({ where: { email: g.email } })).toBe(0);
+    expect(await prisma.oAuthAccount.count({ where: { providerSubject: g.sub } })).toBe(0);
+  });
+
+  it('tài khoản cũ đã liên kết Google vẫn đăng nhập vào đúng tài khoản', async () => {
+    const g = gid();
+    const user = await makeLegacyGoogleUser(g);
+    const result = await resolveGoogleIdentity(g, ST, NOW);
+    expect(result).toMatchObject({ kind: 'login', user: { id: user.id, passwordHash: null } });
     expect(await prisma.user.count({ where: { email: g.email } })).toBe(1);
   });
 
@@ -366,19 +380,15 @@ describe('Referral với tài khoản Game mới', () => {
     expect(await prisma.pointEvent.count({ where: { userId: inv.id } })).toBe(0);
   });
 
-  it('đăng ký bằng Google qua link mời: ghi nhận (đã xác thực sẵn → VERIFIED); tài khoản đã tồn tại đăng nhập lại → không tính', async () => {
+  it('đăng nhập Google qua link mời bằng tài khoản cũ không tạo lượt mời', async () => {
     const { code: ref } = await inviter();
     const at = new Date(NOW.getTime() - 60_000);
     const g = gid();
+    const user = await makeLegacyGoogleUser(g);
     const r = await resolveGoogleIdentity(g, ST, NOW);
     if (r.kind !== 'login') throw new Error('expected login');
-    await recordReferralOnLogin(r.user, r.isNewUser, { code: ref, at: at.getTime() }, NOW);
-    expect((await prisma.referral.findFirstOrThrow({ where: { inviteeId: r.user.id } })).status).toBe('VERIFIED');
-    const again = await resolveGoogleIdentity(g, ST, NOW);
-    if (again.kind !== 'login') throw new Error('expected login');
-    const { code: ref2 } = await inviter();
-    await recordReferralOnLogin(again.user, again.isNewUser, { code: ref2, at: at.getTime() }, NOW);
-    expect(await prisma.referral.count({ where: { inviteeId: r.user.id } })).toBe(1);
+    await recordReferralOnLogin(r.user, false, { code: ref, at: at.getTime() }, NOW);
+    expect(await prisma.referral.count({ where: { inviteeId: user.id } })).toBe(0);
   });
 
   it('không tự giới thiệu; đăng ký lại cùng email không tạo lượt mời mới', async () => {

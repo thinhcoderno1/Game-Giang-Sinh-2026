@@ -1,5 +1,6 @@
 import { resendSchema } from '@/lib/auth/schemas';
 import { resendVerification } from '@/lib/auth/accounts';
+import { safeReturnTo } from '@/lib/auth/login';
 import { requireUser } from '@/lib/auth/session';
 import { assertFormCaptcha } from '@/lib/security/captcha';
 import { assertCsrf } from '@/lib/security/csrf';
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
     enforce('authResend', user.id, meta.ipHash);
     const b = resendSchema.parse(await readJson(req));
     await assertFormCaptcha(b.captchaToken, meta.ip);
-    return ok(await resendVerification(user));
+    return ok(await resendVerification(user, safeReturnTo(b.returnTo)));
   } catch (e) {
     return fail(e);
   }

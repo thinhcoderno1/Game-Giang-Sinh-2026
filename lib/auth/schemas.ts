@@ -81,7 +81,7 @@ export const resetSchema = z
   .strict()
   .refine((b) => b.password === b.confirmPassword, { path: ['confirmPassword'], message: 'Mật khẩu nhập lại không khớp.', when: bothPasswords });
 
-export const resendSchema = z.object({ captchaToken }).strict();
+export const resendSchema = z.object({ captchaToken, returnTo: z.string().max(200).optional() }).strict();
 export const verifyEmailSchema = z.object({ token: z.string().min(20).max(200) }).strict();
 
 export type FieldErrors = Partial<Record<string, string>>;

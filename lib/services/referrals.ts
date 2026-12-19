@@ -18,6 +18,13 @@ export interface RefAttribution {
   at: number;
 }
 
+export async function verifiedInviterForCode(campaignId: string, referralCode: string): Promise<{ userId: string } | null> {
+  return prisma.campaignUser.findFirst({
+    where: { campaignId, referralCode, user: { verifiedAt: { not: null }, emailVerifiedAt: { not: null } } },
+    select: { userId: true },
+  });
+}
+
 /**
  * Gọi khi đăng nhập thành công. Ghi nhận referral chỉ khi:
  * - có attribution hợp lệ (cookie ký, first-touch — giữ nguyên qua đăng ký thủ công lẫn chuyển hướng Google);
@@ -37,9 +44,9 @@ export async function recordReferralOnLogin(user: User, isNewUser: boolean, attr
   }
   if (!attribution || !REFERRAL_CODE_RE.test(attribution.code)) return;
   if (now.getTime() >= campaign.endAt.getTime()) return;
-  const inviter = await prisma.campaignUser.findUnique({ where: { campaignId_referralCode: { campaignId: campaign.id, referralCode: attribution.code } } });
-  if (!inviter || inviter.userId === user.id) return;
   if (!isNewUser) return; // tài khoản đã tồn tại — không ghi nhận (REF-03)
+  const inviter = await verifiedInviterForCode(campaign.id, attribution.code);
+  if (!inviter || inviter.userId === user.id) return;
 
   // Thời điểm tạo tài khoản Game
   const createdAt = user.firstSeenAt;
@@ -66,18 +73,17 @@ export async function recordReferralOnLogin(user: User, isNewUser: boolean, attr
   if (count > 0) await audit(prisma, { actorType: 'SYSTEM', action: 'REFERRAL_ATTRIBUTED', entityType: 'user', entityId: user.id, after: { inviter: inviter.userId, status, reviewReason } });
 }
 
-/** Cấp lượt bổ sung theo floor(qualified/10). Idempotent nhờ unique (campaign,user,source,batch) — REF-05. Gọi khi đang giữ khóa participant của inviter. */
+/** Cấp một lượt bổ sung khi đủ mốc. Khóa unique theo (campaign, user, source, batch) chống cấp trùng. */
 export async function grantExtraRuns(tx: Tx, campaignId: string, inviterId: string): Promise<number> {
   const qualified = await tx.referral.count({ where: { campaignId, inviterId, status: 'QUALIFIED' } });
-  const entitled = Math.floor(qualified / REFERRAL.perExtraRun);
-  if (entitled < 1) return 0;
+  if (qualified < REFERRAL.perExtraRun) return 0;
   const { count } = await tx.runGrant.createMany({
-    data: Array.from({ length: entitled }, (_, i) => ({ campaignId, userId: inviterId, source: 'REFERRAL' as const, batch: i + 1 })),
+    data: [{ campaignId, userId: inviterId, source: 'REFERRAL', batch: 1 }],
     skipDuplicates: true,
   });
   if (count > 0) {
-    await audit(tx, { actorType: 'SYSTEM', action: 'RUN_GRANT_REFERRAL', entityType: 'user', entityId: inviterId, after: { qualified, entitled, newGrants: count } });
-    await track(tx, 'extra_run_granted', `${inviterId}:${entitled}`, inviterId, { entitled });
+    await audit(tx, { actorType: 'SYSTEM', action: 'RUN_GRANT_REFERRAL', entityType: 'user', entityId: inviterId, after: { qualified, entitled: 1, newGrants: count } });
+    await track(tx, 'extra_run_granted', `${inviterId}:1`, inviterId, { entitled: 1 });
   }
   return count;
 }
@@ -209,7 +215,7 @@ export async function reconcileInviter(inviterId: string, now: Date): Promise<vo
 }
 
 export interface ReferralSummary {
-  code: string;
+  code: string | null;
   qualified: number;
   pending: number;
   review: number;
@@ -230,7 +236,7 @@ export async function referralSummary(user: User, referralCode: string): Promise
   const campaign = await getCampaign();
   const [groups, extra, history] = await Promise.all([
     prisma.referral.groupBy({ by: ['status'], where: { campaignId: campaign.id, inviterId: user.id }, _count: true }),
-    prisma.runGrant.count({ where: { campaignId: campaign.id, userId: user.id, source: 'REFERRAL' } }),
+    prisma.runGrant.findFirst({ where: { campaignId: campaign.id, userId: user.id, source: 'REFERRAL' }, select: { id: true } }),
     prisma.referral.findMany({ where: { campaignId: campaign.id, inviterId: user.id }, orderBy: { createdAt: 'desc' }, take: 50 }),
   ]);
   const count = (s: string) => groups.find((g) => g.status === s)?._count ?? 0;
@@ -238,13 +244,13 @@ export async function referralSummary(user: User, referralCode: string): Promise
   const nameOf = new Map(invitees.map((u) => [u.id, u.displayName]));
   const qualified = count('QUALIFIED');
   return {
-    code: referralCode,
+    code: verificationGap(user) ? null : referralCode,
     qualified,
     pending: count('PENDING') + count('VERIFIED'),
     review: count('REVIEW'),
     rejected: count('REJECTED'),
-    extraRunsEarned: extra,
-    progressToNext: qualified % REFERRAL.perExtraRun,
+    extraRunsEarned: extra ? 1 : 0,
+    progressToNext: extra ? REFERRAL.perExtraRun : Math.min(qualified, REFERRAL.perExtraRun),
     history: history.map((h) => ({
       id: h.id,
       invitee: maskName(nameOf.get(h.inviteeId) ?? null, h.inviteeId),

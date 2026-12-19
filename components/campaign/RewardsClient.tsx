@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Crown, Gem, Gift, Sparkles } from 'lucide-react';
+import { formatDateTimeVi, formatExpiryVi } from '@/lib/campaign/time';
 import { api } from '@/lib/client/api';
 import { useToast } from '@/components/ui/Toast';
-import { VOUCHER_INBOX_HINT } from '@/lib/rewards/delivery';
+import { VOUCHER_INBOX_HINT, voucherConditionItems } from '@/lib/rewards/delivery';
 import type { PublicReward } from '@/lib/services/rewards';
 import { verifyHref } from './VerifyNotice';
 
@@ -29,7 +30,6 @@ const TIER_STYLE: Record<string, { color: string; icon: typeof Gift; label: stri
   RARE: { color: 'var(--color-tier-rare)', icon: Sparkles, label: 'Rare' },
   COMMON: { color: 'var(--color-tier-common)', icon: Gift, label: 'Common' },
 };
-const fmt = (s: string) => new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export function RewardsClient({ items, portalRegisterUrl, verified }: { items: PublicReward[]; portalRegisterUrl: string | null; verified: boolean }) {
   const [tab, setTab] = useState<(typeof GROUPS)[number]['key']>('AVAILABLE');
@@ -102,6 +102,7 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: P
         <ul className="grid gap-3 md:grid-cols-2">
           {list.map((r) => {
             const t = TIER_STYLE[r.tier] ?? TIER_STYLE.COMMON!;
+            const conditions = voucherConditionItems(r.conditions);
             return (
               <li key={r.id} className="rack flex flex-col p-4" style={{ borderLeft: `4px solid ${t.color}` }}>
                 <div className="flex items-start justify-between gap-2">
@@ -111,8 +112,13 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: P
                   </div>
                   <span className="chip shrink-0" style={{ color: t.color }}><t.icon size={12} /> {t.label}</span>
                 </div>
-                <p className="mt-2 text-sm text-quest-muted">{r.conditions}</p>
-                <p className="mt-2 text-xs text-quest-muted">Nhận: {fmt(r.grantedAt)} · Hạn dùng: {fmt(r.expiresAt)}</p>
+                <ul aria-label="Điều kiện sử dụng" className="mt-2 list-disc space-y-1 pl-5 text-sm text-quest-muted marker:text-brand-600">
+                  {conditions.map((condition, index) => (
+                    <li key={index}>{condition}</li>
+                  ))}
+                  <li>Hạn dùng {formatExpiryVi(new Date(r.expiresAt))}.</li>
+                </ul>
+                <p className="mt-2 text-xs text-quest-muted">Nhận lúc {formatDateTimeVi(new Date(r.grantedAt))}</p>
                 {r.voucherDelivery === 'SENT' && (
                   <div className="mt-3 rounded-lg bg-quest-canvas p-2 text-sm" role="status">
                     <p className="font-semibold">Đã gửi voucher đến email đăng ký.</p>
@@ -140,14 +146,14 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: P
                         {receivingId === r.id ? 'Đang gửi…' : 'NHẬN QUÀ'}
                       </button>
                     ) : (
-                      <Link href={verifyHref('/rewards')} prefetch={false} className="btn btn-go w-full sm:w-auto">Xác minh tài khoản để nhận quà</Link>
+                      <Link href={verifyHref('/rewards')} prefetch={false} className="btn btn-go w-full sm:w-auto">Xác minh email để nhận quà</Link>
                     )
                   )}
                   {r.status === 'AVAILABLE' && r.kind !== 'ACCESS' && r.voucherDelivery === null && (
                     verified ? (
                       <button className="btn btn-go w-full sm:w-auto" onClick={() => setRedeeming(r)}>Gửi yêu cầu nhận quà</button>
                     ) : (
-                      <Link href={verifyHref('/rewards')} prefetch={false} className="btn btn-go w-full sm:w-auto">Xác minh tài khoản để nhận quà</Link>
+                      <Link href={verifyHref('/rewards')} prefetch={false} className="btn btn-go w-full sm:w-auto">Xác minh email để nhận quà</Link>
                     )
                   )}
                 </div>

@@ -11,7 +11,7 @@ Người chơi cùng mascot DATO giải 8 màn đố **Christmas Server Connect*
 
 Lý do chưa thể mở chương trình thật (chi tiết trong [`OPEN_ISSUES.md`](OPEN_ISSUES.md)):
 
-- Tài khoản Game riêng (email + mật khẩu, Google) đã xong. Đăng ký là chơi ngay; xác minh tài khoản (Google) chỉ cần khi nhận quà / tính lượt mời. Ở máy dev, email gửi vào **hộp thư giả lập** (`/dev#hop-thu`); production không bắt buộc SMTP. Chưa có thông tin SMTP / Google OAuth / Turnstile thật → xem [`DEPLOYMENT_COOLIFY.md`](DEPLOYMENT_COOLIFY.md) mục 4A–4C.
+- Tạo tài khoản Game bằng email và mật khẩu. Google hỗ trợ đăng nhập và xác minh tài khoản đã có. Người chơi có thể chơi ngay sau khi đăng ký và cần xác minh email để nhận quà hoặc mời bạn bè. Ở máy dev, email gửi vào **hộp thư giả lập** (`/dev#hop-thu`). Xem cấu hình SMTP, Google OAuth và Turnstile trong [`DEPLOYMENT_COOLIFY.md`](DEPLOYMENT_COOLIFY.md) mục 4A–4C.
 - Chưa có file logo InterData và mascot DATO chính thức (đang hiển thị khung placeholder có nhãn).
 - Thể lệ, điều kiện sử dụng quà, ngân sách, pháp lý khuyến mại chưa được InterData phê duyệt.
 - Docker image **chưa được build thử** (máy phát triển không có Docker).

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MailCheck, ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/client/api';
 import { fieldErrors, forgotSchema, PASSWORD_MIN, resetSchema, type FieldErrors } from '@/lib/auth/schemas';
+import type { Env } from '@/lib/env';
 import { CaptchaField, type CaptchaConfig } from './CaptchaField';
 import { Divider, FormAlert, GoogleButton, PasswordField, SubmitButton, TextField } from './fields';
 
@@ -114,14 +115,16 @@ export function VerifyAccountPanel({
   email,
   returnTo,
   googleEnabled,
-  emailEnabled,
+  emailTransport,
+  devInboxHref,
   captcha,
   error,
 }: {
   email: string;
   returnTo: string;
   googleEnabled: boolean;
-  emailEnabled: boolean;
+  emailTransport: Env['EMAIL_TRANSPORT'];
+  devInboxHref: string | null;
   captcha: CaptchaConfig;
   error: string | null;
 }) {
@@ -131,6 +134,8 @@ export function VerifyAccountPanel({
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaReset, setCaptchaReset] = useState(0);
   const [showCaptcha, setShowCaptcha] = useState(false);
+  const emailEnabled = emailTransport !== 'none' && !!email;
+  const usesDevInbox = emailTransport === 'dev';
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -146,13 +151,18 @@ export function VerifyAccountPanel({
       return;
     }
     setBusy(true);
-    const r = await api<{ retryAfterSec: number }>('/api/auth/resend-verification', { method: 'POST', body: { captchaToken: captchaToken ?? undefined } });
+    const r = await api<{ retryAfterSec: number }>('/api/auth/resend-verification', { method: 'POST', body: { returnTo, captchaToken: captchaToken ?? undefined } });
     setBusy(false);
     setCaptchaToken(null);
     setCaptchaReset((n) => n + 1);
     if (r.ok) {
       setWait(r.data.retryAfterSec);
-      setMsg({ tone: 'success', text: 'Đã gửi link xác minh. Vui lòng kiểm tra hộp thư (cả mục Spam).' });
+      setMsg({
+        tone: 'success',
+        text: usesDevInbox
+          ? 'Đã lưu link xác minh vào hộp thư giả lập.'
+          : 'Đã gửi link xác minh. Vui lòng kiểm tra hộp thư (cả mục Spam).',
+      });
     } else {
       const m = /(\d+) giây/.exec(r.error.message);
       if (m) setWait(Number(m[1]));
@@ -165,14 +175,20 @@ export function VerifyAccountPanel({
       <div className="auth-why">
         <ShieldCheck size={22} aria-hidden />
         <div>
-          <p className="auth-why-title">Xác minh để:</p>
+          <p className="auth-why-title">Quyền lợi sau khi xác minh email</p>
           <ul>
-            <li>Mở kho quà cuối và gửi yêu cầu dùng quà</li>
-            <li>Lượt mời của bạn được tính cho người đã mời bạn</li>
+            <li>Mở kho quà cuối và nhận voucher qua email đã đăng ký</li>
+            <li>Lấy đường dẫn và mã QR để mời bạn bè</li>
           </ul>
         </div>
       </div>
       {msg && <FormAlert tone={msg.tone}>{msg.text}</FormAlert>}
+      {emailEnabled && usesDevInbox && msg?.tone !== 'success' && (
+        <p className="auth-hint">Bản thử nghiệm lưu thư xác minh vào hộp thư giả lập.</p>
+      )}
+      {emailEnabled && devInboxHref && (
+        <Link href={devInboxHref} prefetch={false} className="auth-link text-sm">Mở hộp thư giả lập</Link>
+      )}
       <GoogleButton enabled={googleEnabled} returnTo={returnTo} link label="Xác minh bằng Google" />
       {!googleEnabled && !emailEnabled && (
         <p className="auth-hint">Chức năng xác minh chưa được cấu hình. Vui lòng quay lại sau hoặc liên hệ hỗ trợ.</p>
@@ -186,7 +202,7 @@ export function VerifyAccountPanel({
             {busy ? 'Đang gửi…' : wait > 0 ? `Gửi lại sau ${wait} giây` : 'Nhận link xác minh qua email'}
           </button>
           <p className="auth-hint">
-            Gửi tới <b className="inline-block max-w-full [overflow-wrap:anywhere]">{email}</b>
+            {usesDevInbox ? 'Địa chỉ đăng ký' : 'Gửi tới'} <b className="inline-block max-w-full [overflow-wrap:anywhere]">{email}</b>
           </p>
         </>
       )}

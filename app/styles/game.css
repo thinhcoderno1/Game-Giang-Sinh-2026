@@ -99,6 +99,111 @@
   color: var(--color-brand-500);
 }
 
+/* ---------- Giao diện Giáng sinh cho trang hành trình ---------- */
+.g-shell--christmas {
+  background: var(--christmas-snowfield);
+}
+.g-shell--christmas .g-mission {
+  --pl-snowbank-height: clamp(2.5rem, 5vw, 3.55rem);
+  padding-bottom: calc(var(--pl-snowbank-height) * 0.76 + 0.6rem);
+  color: var(--color-snow);
+  border-color: #a5c4ed;
+  background-image: var(--christmas-snow-left), var(--christmas-snow-right),
+    linear-gradient(110deg, rgb(3 22 119 / 0.3), rgb(3 22 119 / 0.16)),
+    var(--christmas-sky-glow), var(--christmas-sky-base);
+  background-position: left top, right top, center, center, center;
+  background-size: auto 120%, auto 120%, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: 0 6px 16px rgb(13 56 123 / 0.12);
+}
+.g-shell--christmas .g-mission::after {
+  content: none;
+}
+.g-shell--christmas .g-mission > .pl-hero-snowbank {
+  position: absolute;
+  z-index: 0;
+}
+.g-shell--christmas .g-mission .section-title {
+  color: var(--color-snow);
+}
+.g-shell--christmas .g-mission .text-quest-muted {
+  color: #edf4ff;
+}
+.g-shell--christmas .g-mission .eyebrow {
+  padding: 0;
+  background: transparent;
+  color: var(--color-gold-300);
+}
+.g-shell--christmas .g-mission .btn-hero {
+  min-height: 50px;
+  padding-inline: clamp(1.1rem, 3vw, 1.55rem);
+  border-radius: 10px;
+  background: var(--christmas-cta);
+  color: var(--christmas-cta-ink);
+  font-size: 0.95rem;
+  box-shadow: inset 0 -2px rgb(115 62 0 / 0.2), 0 7px 17px rgb(3 16 65 / 0.22);
+}
+.g-shell--christmas .g-mission .btn-hero:hover:not(:disabled) {
+  background: var(--christmas-cta-hover);
+  filter: none;
+}
+.g-shell--christmas .g-mission :focus-visible {
+  outline-color: #fff;
+}
+@media (max-width: 639.98px) {
+  .g-shell--christmas .g-mission .btn-hero {
+    width: 100%;
+  }
+}
+
+.g-shell--christmas .g-dashboard-map-head {
+  background: var(--christmas-snow-surface);
+}
+
+.g-shell--christmas .g-dashboard-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-brand-100);
+  color: var(--color-brand-600);
+}
+.g-shell--christmas .g-dashboard-icon--pine {
+  background: #e4f5ed;
+  color: var(--christmas-pine-deep);
+}
+.g-shell--christmas .g-dashboard-vault {
+  border-color: #efd69a;
+  background: linear-gradient(135deg, #fff7dd, #fff);
+}
+.g-shell--christmas .g-dashboard-gifts {
+  border-color: #bc6a80;
+  background: linear-gradient(145deg, var(--christmas-berry), var(--christmas-berry-deep) 86%);
+  color: #fff;
+}
+.g-shell--christmas .g-dashboard-gifts:hover {
+  border-color: var(--color-gold-300);
+}
+.g-shell--christmas .g-dashboard-gifts .g-dashboard-icon {
+  background: rgb(255 255 255 / 0.16);
+  color: var(--color-gold-300);
+}
+.g-shell--christmas .g-dashboard-gifts .text-quest-muted {
+  color: #ffedf1;
+}
+.g-shell--christmas .g-dashboard-gifts:focus-visible {
+  outline-color: var(--christmas-berry-deep);
+}
+.g-shell--christmas .g-onb-overlay {
+  background: var(--christmas-snowfield);
+}
+.g-shell--christmas .g-onb-stage {
+  background: var(--christmas-snow-right) right top / auto 140% no-repeat,
+    var(--christmas-sky-glow), var(--christmas-sky-base);
+}
+
 /* ---------- Banner & thẻ nhiệm vụ ---------- */
 .g-banner {
   display: flex;
@@ -160,10 +265,7 @@
 /* ---------- Bản đồ hành trình ---------- */
 .g-map {
   position: relative;
-  margin-top: 0.5rem;
-  background-color: var(--color-quest-canvas);
-  background-image: radial-gradient(circle, #c9d9f0 1px, transparent 1.25px);
-  background-size: 22px 22px;
+  background: #f3f8fe;
   border-top: 1px solid var(--color-quest-line);
   overflow: hidden;
 }
@@ -174,27 +276,33 @@
   height: 100%;
   pointer-events: none;
 }
-.g-road-base {
-  fill: none;
-  stroke: #dfebff;
-  stroke-width: 12;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.g-map-drift {
+  fill: #e7f2fd;
 }
-.g-road-dash {
-  fill: none;
-  stroke: #8aa9d8;
-  stroke-width: 2;
-  stroke-dasharray: 4 6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+.g-road-edge,
+.g-road-base,
+.g-road-dash,
 .g-road-done {
   fill: none;
-  stroke: var(--color-brand-500);
-  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.g-road-edge {
+  stroke: #bed8ee;
+  stroke-width: 22;
+}
+.g-road-base {
+  stroke: #fff;
+  stroke-width: 16;
+}
+.g-road-dash {
+  stroke: #759fc8;
+  stroke-width: 2.5;
+  stroke-dasharray: 5 7;
+}
+.g-road-done {
+  stroke: var(--color-brand-500);
+  stroke-width: 4;
 }
 .g-zone {
   position: absolute;
@@ -203,28 +311,44 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.3rem 0.8rem;
+  padding: 0.35rem 0.85rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-quest-line);
-  background: #fff;
+  border: 1px solid rgb(255 255 255 / 0.5);
   font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--color-quest-muted);
+  color: #fff;
   white-space: nowrap;
+  box-shadow: 0 3px 10px rgb(38 48 95 / 0.2);
   z-index: 2;
 }
+.g-zone--workshop {
+  background: var(--christmas-pine-deep);
+}
+.g-zone--data {
+  background: #245383;
+}
 .g-zone svg {
-  color: var(--color-brand-500);
+  color: #daefff;
 }
 .g-deco {
   position: absolute;
   transform: translate(-50%, -50%);
-  color: #8ba8d3;
   pointer-events: none;
 }
-
+.g-deco svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.g-deco--gift,
+.g-deco--pine {
+  width: clamp(2rem, 4.2vw, 3.6rem);
+}
+.g-deco--pine {
+  width: clamp(2.1rem, 4.6vw, 4.05rem);
+}
 .g-node {
   position: absolute;
   z-index: 3;
@@ -249,9 +373,10 @@
   width: 100%;
   height: 100%;
   border-radius: 9999px;
-  border: 3px solid var(--color-quest-line);
-  background: #fff;
-  color: var(--color-quest-muted);
+  border: 3px solid #a4c2df;
+  background: var(--christmas-snow-surface);
+  color: #315b86;
+  box-shadow: 0 3px 8px rgb(40 51 103 / 0.12);
 }
 .g-node-num {
   font-family: var(--font-mono);
@@ -259,14 +384,9 @@
   font-weight: 700;
   line-height: 1;
 }
-.g-node.is-open .g-node-core {
-  border-color: var(--color-brand-300);
-  background: var(--color-brand-100);
-  color: var(--color-brand-600);
-}
 .g-node.is-done .g-node-core {
-  border-color: var(--color-brand-500);
-  background: var(--color-brand-500);
+  border-color: var(--christmas-pine);
+  background: var(--christmas-pine-deep);
   color: var(--color-snow);
 }
 .g-node.is-current .g-node-core {
@@ -277,7 +397,6 @@
 }
 .g-node.is-locked .g-node-core {
   border-style: dashed;
-  opacity: 0.85;
 }
 .g-node-pips {
   position: absolute;
@@ -291,10 +410,10 @@
   width: 14px;
   height: 6px;
   border-radius: 3px;
-  background: var(--color-quest-line);
+  background: #a4c2df;
 }
 .g-node-pips > span.is-done {
-  background: var(--color-brand-500);
+  background: var(--christmas-pine);
 }
 .g-node-pips > span.is-current {
   background: var(--color-gold-400);
@@ -309,23 +428,29 @@
   padding: 0.4rem 0.65rem;
   border-radius: 12px;
   background: #fff;
-  border: 1px solid var(--color-quest-line);
+  border: 1px solid #bed4ea;
+  box-shadow: 0 3px 9px rgb(40 51 103 / 0.08);
   pointer-events: none;
   width: max-content;
 }
 .g-node-label.is-left {
   text-align: right;
   align-items: flex-end;
+  border-right-width: 3px;
+}
+.g-node-label.is-right {
+  border-left-width: 3px;
 }
 .g-node-label.is-current {
-  border-color: rgb(255 194 71 / 0.55);
+  border-color: #c28e38;
+  background: #fffaed;
 }
 .g-node-kicker {
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-quest-muted);
+  color: #315b86;
 }
 .g-node-name {
   font-weight: 800;
@@ -338,9 +463,6 @@
   align-items: center;
   gap: 0.25rem;
   font-size: 0.7rem;
-  color: var(--color-quest-muted);
-}
-.g-node-label.is-locked .g-node-name {
   color: var(--color-quest-muted);
 }
 .g-diff.is-d1 {
@@ -370,14 +492,14 @@
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  color: var(--color-quest-muted);
+  color: #795211;
 }
 .g-vault > svg {
   box-sizing: content-box;
   padding: 18px;
   border-radius: 22px;
-  border: 3px dashed var(--color-quest-line);
-  background: var(--color-quest-tint);
+  border: 3px dashed #c28e38;
+  background: #fff2d2;
 }
 .g-vault-label {
   font-size: 0.72rem;
@@ -386,7 +508,7 @@
   padding: 0.2rem 0.6rem;
   border-radius: var(--radius-pill);
   background: #fff;
-  border: 1px solid var(--color-quest-line);
+  border: 1px solid #dfbc78;
 }
 .g-vault.is-open {
   color: var(--color-quest-ink);

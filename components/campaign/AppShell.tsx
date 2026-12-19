@@ -25,6 +25,7 @@ export function AppShell({
   active,
   hud,
   compact = false,
+  className = '',
 }: {
   children: React.ReactNode;
   userName?: string;
@@ -33,10 +34,11 @@ export function AppShell({
   hud?: { score: number | null; runsAvailable: number };
   /** Màn chơi: ẩn footer để dành chỗ cho bảng */
   compact?: boolean;
+  className?: string;
 }) {
   const env = getEnv();
   return (
-    <div className="g-shell relative flex min-h-dvh flex-col">
+    <div className={`g-shell relative flex min-h-dvh flex-col ${className}`}>
       {showEnvBanner() && (
         <div className="pub-envbar">
           Môi trường {env.APP_ENV.toUpperCase()} — dữ liệu & tài khoản giả lập, không phát thưởng thật.

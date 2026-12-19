@@ -5,6 +5,8 @@ import { AppShell } from '@/components/campaign/AppShell';
 import { DevPanel } from '@/components/dev/DevPanel';
 import { prisma } from '@/lib/db';
 import { getEnv, devToolsEnabled } from '@/lib/env';
+import { CONFIG_VERSION } from '@/lib/campaign/definition';
+import { REWARD_VOUCHER_MAIL_SUBJECT } from '@/lib/email';
 import { getSessionUser } from '@/lib/auth/session';
 import { getCampaign } from '@/lib/campaign/service';
 import { displayNameOf } from '@/lib/services/dashboard';
@@ -17,8 +19,12 @@ export default async function DevPage() {
   const env = getEnv();
   if (!devToolsEnabled() || (env.APP_ENV !== 'development' && env.APP_ENV !== 'test')) notFound();
   const [user, campaign, now, clock] = await Promise.all([getSessionUser(), getCampaign(), getNow(), prisma.devClock.findUnique({ where: { id: 1 } })]);
-  const defs = await prisma.rewardDefinition.findMany({ where: { campaignId: campaign.id, sourceType: 'FINAL' }, orderBy: { sortOrder: 'asc' }, include: { inventory: true } });
-  const mails = await prisma.devMail.findMany({ orderBy: { createdAt: 'desc' }, take: 10 });
+  const defs = await prisma.rewardDefinition.findMany({ where: { campaignId: campaign.id, configVersion: CONFIG_VERSION, sourceType: 'FINAL' }, orderBy: { sortOrder: 'asc' }, include: { inventory: true } });
+  const mails = await prisma.devMail.findMany({
+    where: { OR: [{ subject: { not: REWARD_VOUCHER_MAIL_SUBJECT } }, { to: user?.email ?? '' }] },
+    orderBy: { createdAt: 'desc' },
+    take: 10,
+  });
   const runs = user ? await prisma.gameRun.findMany({ where: { userId: user.id, campaignId: campaign.id }, orderBy: { runNumber: 'desc' }, select: { id: true, runNumber: true, status: true } }) : [];
   return (
     <AppShell userName={user ? displayNameOf(user) : undefined}>
@@ -38,19 +44,25 @@ export default async function DevPage() {
       />
       <section id="hop-thu" className="rack mt-6 p-4">
         <h2 className="text-lg font-bold">Hộp thư giả lập (EMAIL_TRANSPORT=dev)</h2>
-        <p className="mb-3 text-sm text-mist">10 email gần nhất (link xác minh tài khoản, đặt lại mật khẩu). Production: gửi qua SMTP nếu có cấu hình, hoặc không gửi email (EMAIL_TRANSPORT=none).</p>
+        <p className="mb-3 text-sm text-mist">10 email gần nhất. Đăng nhập bằng tài khoản đã nhận quà để đọc email voucher của bạn.</p>
         {mails.length === 0 ? (
           <p className="text-sm text-mist">Chưa có email.</p>
         ) : (
           <ul className="space-y-2">
             {mails.map((m) => {
+              const isVoucher = m.subject === REWARD_VOUCHER_MAIL_SUBJECT;
               const url = /https?:\/\/\S+/.exec(m.text)?.[0];
               return (
                 <li key={m.id} className="rounded-lg border border-night-500 p-3 text-sm">
                   <p>
                     <b>{m.subject}</b> → {m.to} <span className="text-mist">· {m.createdAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</span>
                   </p>
-                  {url && (
+                  {isVoucher ? (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-brand-600">Đọc email</summary>
+                      <p className="mt-2 whitespace-pre-wrap break-words">{m.text}</p>
+                    </details>
+                  ) : url && (
                     <a href={url} className="break-all text-signal underline">
                       {url}
                     </a>

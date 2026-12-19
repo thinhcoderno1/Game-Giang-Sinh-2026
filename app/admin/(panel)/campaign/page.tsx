@@ -1,6 +1,7 @@
 import { getAdmin } from '@/lib/admin/auth';
 import { getCampaign } from '@/lib/campaign/service';
 import { CONFIG_VERSION, FINAL_REWARDS, MILESTONES, POINTS } from '@/lib/campaign/definition';
+import { formatExpiryVi } from '@/lib/campaign/time';
 import { ActionForm, type Field } from '../../_components/ActionForm';
 import { PageTitle, StateChip, Table, fmtDate } from '../../_components/ui';
 
@@ -21,7 +22,7 @@ export default async function CampaignPage() {
         </p>
         <p>Bắt đầu: {fmtDate(c.startAt)}</p>
         <p>Kết thúc: {fmtDate(c.endAt)}</p>
-        <p>Hạn dùng quà: {fmtDate(c.redeemUntil)}</p>
+        <p>Hạn dùng quà {formatExpiryVi(c.redeemUntil)} (giờ Việt Nam)</p>
         <p>
           Phê duyệt cấu hình:{' '}
           {c.configApprovedAt ? `${fmtDate(c.configApprovedAt)} bởi ${c.configApprovedBy ?? '—'}` : <span className="text-noel-400">Chưa phê duyệt</span>}

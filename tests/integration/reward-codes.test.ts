@@ -14,6 +14,7 @@ import { completeChallenges, makeEligibleRunFixture, makeUser, resetDb, setupCam
  * - không hiển thị số lượng quà cho người chơi.
  */
 const NOW = vn('2026-12-25 12:00');
+const VOUCHER_DEADLINE = vn('2026-12-26 00:00');
 let campaignId = '';
 
 const code = async (p: Promise<unknown>) => {
@@ -86,12 +87,14 @@ describe('Mã chung (giảm ≤50%)', () => {
     const r = await startRun(u, NOW);
     await completeChallenges(u, r.runId, 1, NOW); // màn 1 = 30 điểm
     const [m] = await listRewards(u, NOW);
-    expect(m).toMatchObject({ code: 'MILESTONE_VPS_20', voucherDelivery: 'READY' });
+    expect(m).toMatchObject({ code: 'MILESTONE_VPS_20', voucherDelivery: 'READY', expiresAt: VOUCHER_DEADLINE.toISOString() });
     expect(await code(emailRewardVoucher(u, m!.id, NOW))).toBe('EMAIL_NOT_VERIFIED');
     expect(await prisma.devMail.count()).toBe(0);
     const verified = await prisma.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date() } });
-    await emailRewardVoucher(verified, m!.id, NOW);
-    expect((await prisma.devMail.findFirstOrThrow()).text).toContain('MOC30-VPS20');
+    await emailRewardVoucher(verified, m!.id, new Date(VOUCHER_DEADLINE.getTime() - 1));
+    const mail = await prisma.devMail.findFirstOrThrow();
+    expect(mail.text).toContain('MOC30-VPS20');
+    expect(mail.text).toContain('Mã có hiệu lực đến hết ngày 25/12/2026 (giờ Việt Nam).');
   });
 
   it('Chưa nạp mã chung → PENDING; quà dùng mã không qua hàng đợi đổi quà', async () => {
@@ -215,6 +218,34 @@ describe('Không hiển thị số lượng quà cho người chơi', () => {
 });
 
 describe('Gửi voucher khi người chơi nhận quà', () => {
+  it.each([
+    { rewardCode: 'CLOUD_60_1M', draw: 320, label: 'Xem các gói Cloud Server', url: 'https://interdata.vn/cloud-server/', otherUrl: 'https://interdata.vn/thue-vps/' },
+    { rewardCode: 'VPS_88', draw: 70, label: 'Xem các gói VPS', url: 'https://interdata.vn/thue-vps/', otherUrl: 'https://interdata.vn/cloud-server/' },
+  ])('Email của $rewardCode có nút xem đúng gói dịch vụ', async ({ rewardCode, draw, label, url, otherUrl }) => {
+    const operator = await makeAdmin('OPERATOR');
+    await importUniqueCodes(operator, rewardCode, 'NOEL26-DEMO88', 'Nhập voucher thử');
+    const user = await makeUser();
+    const { reward } = await claimFinal(user, await makeEligibleRunFixture(campaignId, user.id), NOW, () => draw);
+    expect(reward.code).toBe(rewardCode);
+    await emailRewardVoucher(user, reward.id, NOW, async ({ html, text }) => {
+      const service = rewardCode === 'VPS_88' ? 'VPS' : 'Cloud Server';
+      const conditions = [
+        `Áp dụng toàn bộ ${service} phổ thông.`,
+        'Chu kỳ từ 1 năm.',
+        'Không cộng dồn.',
+        'Mỗi đơn hàng dùng tối đa một quyền lợi sự kiện.',
+      ];
+      expect(Array.from(html.matchAll(/<li[^>]*>([^<]+)<\/li>/g), ([, condition]) => condition)).toEqual(conditions);
+      expect(text).toContain(conditions.map((condition) => `- ${condition}`).join('\n'));
+      expect(html).toContain(`href="${url}"`);
+      expect(html).toContain(`>${label}</a>`);
+      expect(html).toContain('Xem Kho quà của tôi</a>');
+      expect(text).toContain(`${label}: ${url}`);
+      expect(html).not.toContain(otherUrl);
+      expect(text).not.toContain(otherUrl);
+    });
+  });
+
   it('Quà FREE nhận qua email đăng ký, mỗi lượt thắng nhận mã khác nhau', async () => {
     const operator = await makeAdmin('OPERATOR');
     await importUniqueCodes(operator, 'FREE_VPS_GOLD', 'FREE-GOLD-X\nFREE-GOLD-Y', 'Nhập lô mã FREE');
@@ -256,7 +287,9 @@ describe('Gửi voucher khi người chơi nhận quà', () => {
     await setSharedCode(operator, 'VPS_50_3M', 'CHECK-50', 'Nhập voucher thử');
     const user = await makeUser();
     const { reward } = await claimFinal(user, await makeEligibleRunFixture(campaignId, user.id), NOW, pickCommon);
-    expect(await code(emailRewardVoucher(user, reward.id, vn('2027-01-01 00:00')))).toBe('REWARD_EXPIRED');
+    expect(reward.expiresAt).toBe(VOUCHER_DEADLINE.toISOString());
+    expect((await listRewards(user, VOUCHER_DEADLINE))[0]).toMatchObject({ status: 'EXPIRED', voucherDelivery: null });
+    expect(await code(emailRewardVoucher(user, reward.id, VOUCHER_DEADLINE))).toBe('REWARD_EXPIRED');
     await prisma.rewardGrant.update({ where: { id: reward.id }, data: { status: 'REVIEW' } });
     expect(await code(emailRewardVoucher(user, reward.id, NOW))).toBe('REVIEW_REQUIRED');
     await prisma.rewardGrant.update({ where: { id: reward.id }, data: { status: 'AVAILABLE' } });

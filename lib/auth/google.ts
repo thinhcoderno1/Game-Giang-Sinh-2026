@@ -112,7 +112,8 @@ async function exchange(code: string, codeVerifier: string, nonce: string): Prom
 }
 
 export type GoogleOutcome =
-  | { kind: 'login'; user: User; isNewUser: boolean; returnTo: string }
+  | { kind: 'login'; user: User; returnTo: string }
+  | { kind: 'register-with-email'; returnTo: string }
   /** Email Google trùng tài khoản đã xác thực: KHÔNG tự liên kết — người dùng xác nhận bằng mật khẩu */
   | { kind: 'confirm-link'; token: string; email: string; returnTo: string };
 
@@ -120,10 +121,9 @@ export type GoogleOutcome =
  * Xử lý callback Google. Quy tắc liên kết an toàn:
  * 1. Google subject đã liên kết → đăng nhập tài khoản đó.
  * 2. Đang đăng nhập và bấm "Liên kết Google" → liên kết vào chính tài khoản đó.
- * 3. Email chưa có tài khoản → tạo tài khoản mới (email đã được Google xác minh, không cần mật khẩu).
+ * 3. Email chưa có tài khoản → hướng dẫn đăng ký bằng email và mật khẩu.
  * 4. Email trùng tài khoản CHƯA xác thực email → Google chứng minh quyền sở hữu email: liên kết, đánh dấu đã xác thực,
  *    GỠ mật khẩu chưa xác thực và thu hồi mọi phiên (chống chiếm tài khoản đăng ký trước bằng email người khác).
- *    Tài khoản chưa xác thực chưa thể chơi nên không mất tiến độ.
  * 5. Email trùng tài khoản ĐÃ xác thực → chờ người dùng nhập mật khẩu để xác nhận liên kết (không tạo trùng, không ghi đè).
  */
 export async function completeGoogle(code: string, state: string, now: Date): Promise<GoogleOutcome> {
@@ -145,7 +145,7 @@ export async function resolveGoogleIdentity(g: GoogleIdentity, st: { linkUserId:
   if (linked) {
     if (st.linkUserId && st.linkUserId !== linked.userId) throw new AppError('CONFLICT', 'Tài khoản Google này đã liên kết với một tài khoản khác.');
     await prisma.oAuthAccount.update({ where: { id: linked.id }, data: { lastUsedAt: now } });
-    return { kind: 'login', user: await markIdentityVerified(linked.user.id, now, 'google'), isNewUser: false, returnTo };
+    return { kind: 'login', user: await markIdentityVerified(linked.user.id, now, 'google'), returnTo };
   }
 
   if (st.linkUserId) {
@@ -154,41 +154,18 @@ export async function resolveGoogleIdentity(g: GoogleIdentity, st: { linkUserId:
     await linkGoogle(me.id, g, now);
     await audit(prisma, { actorType: 'USER', actorId: me.id, action: 'GOOGLE_LINKED', after: { via: 'signed_in' } });
     // Xác minh tài khoản bằng Google (1 Google ↔ 1 tài khoản Game, unique ở DB)
-    return { kind: 'login', user: await markIdentityVerified(me.id, now, 'google_link'), isNewUser: false, returnTo };
+    return { kind: 'login', user: await markIdentityVerified(me.id, now, 'google_link'), returnTo };
   }
 
   const existing = await prisma.user.findUnique({ where: { email: g.email } });
-  if (!existing) {
-    try {
-      const user = await prisma.user.create({
-        data: {
-          email: g.email,
-          displayName: g.name,
-          avatarUrl: g.picture,
-          emailVerifiedAt: now,
-          verifiedAt: now,
-          firstSeenAt: now,
-          lastLoginAt: now,
-          oauthAccounts: { create: { provider: 'google', providerSubject: g.sub, email: g.email, createdAt: now, lastUsedAt: now } },
-        },
-      });
-      await audit(prisma, { actorType: 'USER', actorId: user.id, action: 'ACCOUNT_REGISTERED', after: { method: 'google' } });
-      return { kind: 'login', user, isNewUser: true, returnTo };
-    } catch (e) {
-      // Hai callback đồng thời cùng email/subject → unique chặn; thử lại theo nhánh "đã tồn tại"
-      if ((e as { code?: string }).code !== 'P2002') throw e;
-      return completeExisting(g, now, returnTo);
-    }
-  }
-  return completeExisting(g, now, returnTo, existing);
+  if (!existing) return { kind: 'register-with-email', returnTo };
+  return completeExisting(existing, g, now, returnTo);
 }
 
-async function completeExisting(g: GoogleIdentity, now: Date, returnTo: string, known?: User): Promise<GoogleOutcome> {
-  const existing = known ?? (await prisma.user.findUnique({ where: { email: g.email } }));
-  if (!existing) throw new AppError('CONFLICT', 'Vui lòng thử đăng nhập lại.', { retryable: true });
+async function completeExisting(existing: User, g: GoogleIdentity, now: Date, returnTo: string): Promise<GoogleOutcome> {
   if (existing.accountStatus !== 'ACTIVE') throw new AppError('ACCOUNT_BLOCKED', 'Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ InterData.');
   const sub = await prisma.oAuthAccount.findUnique({ where: { provider_providerSubject: { provider: 'google', providerSubject: g.sub } } });
-  if (sub?.userId === existing.id) return { kind: 'login', user: existing, isNewUser: false, returnTo };
+  if (sub?.userId === existing.id) return { kind: 'login', user: existing, returnTo };
 
   if (!existing.emailVerifiedAt) {
     await linkGoogle(existing.id, g, now);
@@ -201,7 +178,7 @@ async function completeExisting(g: GoogleIdentity, now: Date, returnTo: string, 
     await revokeAllSessions(existing.id);
     const user = await markIdentityVerified(existing.id, now, 'google');
     await audit(prisma, { actorType: 'USER', actorId: existing.id, action: 'GOOGLE_LINKED', after: { via: 'unverified_takeover_protection', passwordRemoved: !!existing.passwordHash } });
-    return { kind: 'login', user, isNewUser: false, returnTo };
+    return { kind: 'login', user, returnTo };
   }
 
   const token = await issueToken(existing.id, 'GOOGLE_LINK', { sub: g.sub, email: g.email, picture: g.picture });

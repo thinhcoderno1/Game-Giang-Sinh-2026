@@ -23,7 +23,7 @@ export default function ForgotPage() {
           <a href={getEnv().SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary auth-submit">
             Liên hệ hỗ trợ InterData
           </a>
-          {googleEnabled() && <p className="auth-hint">Nếu tài khoản dùng email Gmail, bạn có thể đăng nhập ngay bằng nút “Tiếp tục với Google”.</p>}
+          {googleEnabled() && <p className="auth-hint">Nếu tài khoản đã liên kết với Google, bạn có thể chọn “Đăng nhập bằng Google”.</p>}
           <p className="auth-switch">
             Nhớ ra rồi? <Link href="/dang-nhap" className="auth-link">Đăng nhập</Link>
           </p>

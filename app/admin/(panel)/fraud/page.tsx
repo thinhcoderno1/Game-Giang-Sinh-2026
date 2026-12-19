@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getAdmin } from '@/lib/admin/auth';
 import { listFraud } from '@/lib/admin/services';
+import { REFERRAL } from '@/lib/campaign/definition';
 import { ActionForm } from '../../_components/ActionForm';
 import { FilterBar, PageTitle, Pager, SignalTable, StateChip, fmtDate, fmtDetails, pageNum, str } from '../../_components/ui';
 
@@ -33,7 +34,7 @@ export default async function Fraud({ searchParams }: { searchParams: Promise<Re
       <div className="mb-4 rounded-lg border border-signal/15 bg-night-800 p-3 text-xs text-mist">
         <p>
           <b className="text-snow">Không vi phạm</b>: mở lại tài khoản (nếu đang REVIEW và không còn hồ sơ mở khác), trả quà tạm giữ về “Chưa đổi”, tính các referral liên quan là hợp
-          lệ và cấp lượt bổ sung nếu người mời đủ mỗi 10 referral.
+          lệ và cấp một lượt bổ sung khi người mời đủ {REFERRAL.perExtraRun} lượt mời hợp lệ.
         </p>
         <p className="mt-1">
           <b className="text-snow">Xác nhận vi phạm</b>: từ chối các referral liên quan đang rà soát và hủy quà đang tạm giữ. Trạng thái tài khoản giữ nguyên — muốn khóa hãy thao tác ở

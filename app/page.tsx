@@ -7,7 +7,7 @@ import { HeroSnow, HeroSnowbank } from '@/app/_components/HeroSnow';
 import { PublicFooter, PublicHeader } from '@/components/campaign/PublicShell';
 import { Countdown } from '@/components/ui/Countdown';
 import { getSessionUser } from '@/lib/auth/session';
-import { CAMPAIGN, POINTS, TEASER_PRIZES } from '@/lib/campaign/definition';
+import { CAMPAIGN, POINTS, REFERRAL, TEASER_PRIZES } from '@/lib/campaign/definition';
 import { campaignStatus, getCampaign } from '@/lib/campaign/service';
 import { toLocalDate } from '@/lib/campaign/time';
 import { getNow } from '@/lib/server/clock';
@@ -68,7 +68,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             {sp.invited && !user && (
               <div className="pl-notice pl-notice-gift">
                 <Gift size={18} aria-hidden className="shrink-0" />
-                <span>Bạn được bạn bè mời tham gia. Hãy đăng ký tài khoản, hoàn thành màn 1 và xác minh tài khoản (bằng Google) để lời mời được ghi nhận.</span>
+                <span>Bạn được bạn bè mời tham gia. Hãy đăng ký, xác minh email và hoàn thành {REFERRAL.qualifyingLevels} màn đầu để lượt mời được tính.</span>
               </div>
             )}
           </div>

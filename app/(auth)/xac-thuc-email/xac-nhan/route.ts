@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifyEmail } from '@/lib/auth/accounts';
+import { safeReturnTo } from '@/lib/auth/login';
 import { getSessionUser } from '@/lib/auth/session';
 import { getEnv } from '@/lib/env';
 import { enforce } from '@/lib/security/rate-limit';
@@ -17,8 +18,17 @@ export async function GET(req: NextRequest) {
     enforce('authVerify', meta.ipHash ?? 'anon');
     const user = await verifyEmail(token, await getNow());
     const me = await getSessionUser();
-    const target = me && me.id === user.id ? '/game?xacthuc=1' : '/dang-nhap?thongbao=da-xac-thuc';
-    return NextResponse.redirect(new URL(target, base), 303);
+    const returnTo = req.nextUrl.searchParams.get('returnTo');
+    const requested = new URL(safeReturnTo(returnTo), base);
+    const game = new URL('/game', base);
+    const destination = requested.origin === game.origin ? requested : game;
+    if (me?.id === user.id) {
+      destination.searchParams.set('xacthuc', '1');
+      return NextResponse.redirect(destination, 303);
+    }
+    const login = new URL('/dang-nhap?thongbao=da-xac-thuc', base);
+    if (returnTo) login.searchParams.set('returnTo', destination.pathname + destination.search);
+    return NextResponse.redirect(login, 303);
   } catch {
     return NextResponse.redirect(new URL('/xac-thuc-email?loi=lien-ket', base), 303);
   }

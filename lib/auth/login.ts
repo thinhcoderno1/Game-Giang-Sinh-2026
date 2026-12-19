@@ -25,7 +25,7 @@ export function safeReturnTo(v: string | null | undefined): string {
 /**
  * Bước chung sau khi đã xác minh danh tính (mật khẩu / Google / dev):
  * xoay vòng session, ghi referral (CHỈ khi tài khoản vừa được tạo), đảm bảo hồ sơ tham gia, ghi tín hiệu chống gian lận.
- * Không cộng thưởng referral ở đây — referral chỉ được tính khi người được mời xác minh tài khoản + hoàn thành đủ màn 1.
+ * Lượt mời được tính sau khi người được mời xác minh email và hoàn thành đủ các màn đầu theo thể lệ.
  */
 export async function finishLogin(user: User, opts: { isNewUser: boolean; remember: boolean; method: LoginMethod }, now: Date): Promise<void> {
   const meta = await getRequestMeta();

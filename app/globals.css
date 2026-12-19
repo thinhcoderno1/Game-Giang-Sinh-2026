@@ -77,6 +77,25 @@
   --animate-rise: rise-in 0.5s ease-out both;
 }
 
+:root {
+  --christmas-snow-surface: #f7fbff;
+  --christmas-snow-base: #e9f2fc;
+  --christmas-snowfield: radial-gradient(ellipse 47% 57% at 0 53%, #dceafa, transparent 77%),
+    radial-gradient(ellipse 44% 49% at 100% 63%, #deebfa, transparent 72%),
+    linear-gradient(var(--christmas-snow-surface), var(--christmas-snow-base));
+  --christmas-sky-glow: radial-gradient(ellipse at 78% 24%, #347afd, transparent 58%);
+  --christmas-sky-base: linear-gradient(155deg, var(--color-brand-600), #1248ce 88%);
+  --christmas-snow-left: url('/assets/hero/hero-snow-flow-left.webp');
+  --christmas-snow-right: url('/assets/hero/hero-snow-flow-right.webp');
+  --christmas-cta: #ffcf58;
+  --christmas-cta-hover: #ffe08a;
+  --christmas-cta-ink: #14275d;
+  --christmas-pine: #18705c;
+  --christmas-pine-deep: #0c433c;
+  --christmas-berry: #a5354e;
+  --christmas-berry-deep: #70213d;
+}
+
 @keyframes rise-in {
   from {
     transform: translateY(10px);

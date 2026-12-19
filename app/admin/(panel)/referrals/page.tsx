@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getAdmin } from '@/lib/admin/auth';
 import { listReferrals } from '@/lib/admin/services';
+import { REFERRAL } from '@/lib/campaign/definition';
 import { ActionForm } from '../../_components/ActionForm';
 import { FilterBar, PageTitle, Pager, StateChip, Table, fmtDate, pageNum, str } from '../../_components/ui';
 
@@ -14,7 +15,7 @@ export default async function Referrals({ searchParams }: { searchParams: Promis
     <div>
       <PageTitle
         title="Referral"
-        sub="Chung IP không phải căn cứ duy nhất để từ chối. Duyệt → QUALIFIED và cấp lượt theo mỗi 10 referral hợp lệ. Từ chối không thu hồi lượt đã cấp."
+        sub={`Chung IP không phải căn cứ duy nhất để từ chối. Duyệt → QUALIFIED và cấp một lượt khi đủ ${REFERRAL.perExtraRun} lượt mời hợp lệ. Từ chối không thu hồi lượt đã cấp.`}
       />
       <FilterBar base="/admin/referrals" name="status" options={['REVIEW', 'PENDING', 'VERIFIED', 'QUALIFIED', 'REJECTED']} current={status} />
       <Table head={['Người mời', 'Người được mời', 'Trạng thái', 'Lý do rà soát', 'Ghi nhận', 'Hợp lệ lúc', 'Xử lý']} empty={d.rows.length === 0}>

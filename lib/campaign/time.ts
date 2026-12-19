@@ -55,3 +55,11 @@ export function formatDateTimeVi(at: Date, tz: string = CAMPAIGN.timezone): stri
     year: 'numeric',
   }).format(at);
 }
+
+export function formatExpiryVi(expiresAt: Date, tz: string = CAMPAIGN.timezone): string {
+  const lastValidDay = toLocalDate(new Date(expiresAt.getTime() - 1), tz);
+  if (lastValidDay !== toLocalDate(expiresAt, tz)) {
+    return `đến hết ngày ${formatLocalDateVi(lastValidDay)}`;
+  }
+  return `trước ${formatDateTimeVi(expiresAt, tz)}`;
+}

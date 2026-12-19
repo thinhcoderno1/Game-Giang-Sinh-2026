@@ -30,7 +30,7 @@ export interface Dashboard {
   currentRun: (RunMap & { finalEligible: boolean }) | null;
   milestones: { key: string; label: string; points: number; name: string; requiresAllLevels: boolean; claimed: boolean; reachedThisRun: boolean }[];
   completedRuns: { id: string; runNumber: number; status: string; finalReward: string | null }[];
-  referral: { code: string; qualified: number; pending: number; review: number; progressToNext: number; extraRunsEarned: number; perExtraRun: number };
+  referral: { code: string | null; qualified: number; pending: number; review: number; progressToNext: number; extraRunsEarned: number; perExtraRun: number };
   rewardCounts: { total: number; available: number; review: number };
 }
 
@@ -48,7 +48,7 @@ export async function getDashboard(user: User, now: Date): Promise<Dashboard> {
   if (status.accepting) await reconcileInviter(user.id, now).catch(() => undefined);
 
   const [grants, runs, refGroups, rewardGroups, milestoneGrants, finals, cu] = await Promise.all([
-    prisma.runGrant.findMany({ where: { campaignId: campaign.id, userId: user.id }, select: { id: true, source: true, run: { select: { id: true } } } }),
+    prisma.runGrant.findMany({ where: { campaignId: campaign.id, userId: user.id }, select: { source: true, run: { select: { id: true } } } }),
     prisma.gameRun.findMany({ where: { campaignId: campaign.id, userId: user.id }, orderBy: { runNumber: 'asc' } }),
     prisma.referral.groupBy({ by: ['status'], where: { campaignId: campaign.id, inviterId: user.id }, _count: true }),
     prisma.rewardGrant.groupBy({ by: ['status'], where: { campaignId: campaign.id, userId: user.id }, _count: true }),
@@ -67,8 +67,11 @@ export async function getDashboard(user: User, now: Date): Promise<Dashboard> {
   const finalByRun = new Map(finals.map((f) => [f.runId, f.definition.name]));
   const refCount = (s: string) => refGroups.find((g) => g.status === s)?._count ?? 0;
   const qualified = refCount('QUALIFIED');
-  const used = grants.filter((g) => g.run).length;
+  const used = runs.length;
+  const available = Math.min(grants.filter((g) => !g.run).length, Math.max(0, REFERRAL.maxRuns - used));
+  const extraRunsEarned = grants.some((g) => g.source === 'REFERRAL') ? 1 : 0;
   const gap = playGap(user);
+  const identityVerified = !verificationGap(user);
 
   return {
     now: now.toISOString(),
@@ -77,12 +80,11 @@ export async function getDashboard(user: User, now: Date): Promise<Dashboard> {
       displayName: displayNameOf(user),
       verified: !gap,
       verificationIssue: gap,
-      /** Đã xác minh tài khoản (Google) — cần để mở kho quà, dùng quà, tính lượt mời */
-      identityVerified: !verificationGap(user),
+      identityVerified,
       participantStatus: participant.status,
       onboarded: !!cu?.onboardedAt,
     },
-    runs: { total: grants.length, used, available: grants.length - used, fromReferral: grants.filter((g) => g.source === 'REFERRAL').length },
+    runs: { total: used + available, used, available, fromReferral: extraRunsEarned },
     currentRun,
     milestones: MILESTONES.map((m) => ({
       key: m.key,
@@ -97,12 +99,12 @@ export async function getDashboard(user: User, now: Date): Promise<Dashboard> {
       .filter((r) => r.id !== openRun?.id)
       .map((r) => ({ id: r.id, runNumber: r.runNumber, status: status.phase === 'ENDED' && r.status !== 'FINAL_CLAIMED' ? 'EXPIRED' : r.status, finalReward: finalByRun.get(r.id) ?? null })),
     referral: {
-      code: participant.referralCode,
+      code: identityVerified ? participant.referralCode : null,
       qualified,
       pending: refCount('PENDING') + refCount('VERIFIED'),
       review: refCount('REVIEW'),
-      progressToNext: qualified % REFERRAL.perExtraRun,
-      extraRunsEarned: grants.filter((g) => g.source === 'REFERRAL').length,
+      progressToNext: extraRunsEarned ? REFERRAL.perExtraRun : Math.min(qualified, REFERRAL.perExtraRun),
+      extraRunsEarned,
       perExtraRun: REFERRAL.perExtraRun,
     },
     rewardCounts: {

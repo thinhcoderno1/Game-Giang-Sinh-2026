@@ -103,7 +103,15 @@ test('Hành trình: onboarding → bắt đầu lượt → giải màn 1 (1 min
   // Quà mốc đã vào kho quà
   await page.goto('/rewards');
   await expect(page.getByRole('heading', { name: 'Quà của tôi' })).toBeVisible();
-  await expect(page.getByText('Voucher VPS giảm 20%').first()).toBeVisible();
+  const voucher = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Voucher VPS giảm 20%' }) });
+  const conditions = voucher.getByRole('list', { name: 'Điều kiện sử dụng' });
+  await expect(conditions.getByRole('listitem')).toHaveText([
+    'Áp dụng toàn bộ VPS phổ thông.',
+    'Chu kỳ từ 1 năm.',
+    'Không cộng dồn.',
+    'Mỗi đơn hàng dùng tối đa một quyền lợi sự kiện.',
+    'Hạn dùng đến hết ngày 25/12/2026.',
+  ]);
   await expect(page.getByText('Quà cột mốc').first()).toBeVisible();
   await noHorizontalOverflow(page);
 

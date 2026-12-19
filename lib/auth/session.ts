@@ -79,14 +79,14 @@ export function playGap(u: Pick<User, 'verifiedAt'>): Gap {
 }
 
 /**
- * Đã XÁC MINH tài khoản (null = đã xác minh): bắt buộc để mở kho quà cuối, gửi yêu cầu dùng quà và để lượt mời được tính.
+ * Email đã xác minh (null = đã xác minh): bắt buộc để nhận quà và mời bạn bè.
  * Xác minh bằng Google (email_verified) — hoặc link email nếu có SMTP.
  */
 export function verificationGap(u: Pick<User, 'verifiedAt' | 'emailVerifiedAt'>): Gap {
   const g = playGap(u);
   if (g) return g;
   if (!u.emailVerifiedAt) {
-    return { code: 'EMAIL_NOT_VERIFIED', message: 'Vui lòng xác minh tài khoản (bằng Google, chỉ 1 lần) để nhận quà.' };
+    return { code: 'EMAIL_NOT_VERIFIED', message: 'Vui lòng xác minh email để nhận quà và mời bạn bè.' };
   }
   return null;
 }

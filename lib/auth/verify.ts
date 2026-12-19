@@ -11,7 +11,7 @@ export type VerifyVia = 'google' | 'google_link' | 'email_link' | 'password_rese
 /**
  * Đánh dấu tài khoản ĐÃ XÁC MINH (emailVerifiedAt) — điều kiện để mở kho quà, gửi yêu cầu dùng quà và để lượt mời được tính.
  * Chơi game KHÔNG cần bước này. Idempotent.
- * Lời mời đang chờ (PENDING) → VERIFIED, rồi xét đủ điều kiện ngay (người được mời có thể đã xong màn 1 trước khi xác minh).
+ * Lời mời đang chờ (PENDING) → VERIFIED, rồi xét đủ điều kiện nếu người được mời đã hoàn thành đủ các màn đầu.
  */
 export async function markIdentityVerified(userId: string, now: Date, via: VerifyVia): Promise<User> {
   const before = await prisma.user.findUniqueOrThrow({ where: { id: userId } });

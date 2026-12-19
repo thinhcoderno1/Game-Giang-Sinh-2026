@@ -33,7 +33,7 @@ export async function registerWithPassword(input: { name: string; email: string;
   let user: User;
   try {
     user = await prisma.user.create({
-      // verifiedAt = kích hoạt ngay → chơi được luôn. emailVerifiedAt để trống: xác minh (Google) khi nhận quà / để lượt mời được tính.
+      // Kích hoạt ngay để chơi. Email được xác minh riêng để nhận quà và mời bạn bè.
       data: { email: input.email, displayName: input.name, passwordHash, passwordChangedAt: now, verifiedAt: now, firstSeenAt: now, lastLoginAt: now },
     });
   } catch (e) {
@@ -44,19 +44,21 @@ export async function registerWithPassword(input: { name: string; email: string;
   return user;
 }
 
-export async function sendVerificationEmail(user: User): Promise<void> {
+export async function sendVerificationEmail(user: User, returnTo?: string): Promise<void> {
   if (!user.email || user.emailVerifiedAt) return;
   const token = await issueToken(user.id, 'EMAIL_VERIFY');
-  await sendMail(verificationMail(user.email, nameOf(user), link('/xac-thuc-email/xac-nhan', token)));
+  const url = new URL(link('/xac-thuc-email/xac-nhan', token));
+  if (returnTo) url.searchParams.set('returnTo', returnTo);
+  await sendMail(verificationMail(user.email, nameOf(user), url.toString()));
 }
 
 /** Gửi lại email xác thực (người dùng đang đăng nhập). Giới hạn tần suất lưu ở DB. */
-export async function resendVerification(user: User): Promise<{ retryAfterSec: number }> {
+export async function resendVerification(user: User, returnTo?: string): Promise<{ retryAfterSec: number }> {
   if (!emailEnabled()) throw new AppError('INTEGRATION_UNAVAILABLE', 'Chưa hỗ trợ xác minh qua email. Vui lòng xác minh bằng Google.');
   if (!user.email) throw new AppError('VALIDATION_FAILED', 'Tài khoản chưa có email.');
-  if (user.emailVerifiedAt) throw new AppError('CONFLICT', 'Tài khoản của bạn đã được xác minh.');
+  if (user.emailVerifiedAt) throw new AppError('CONFLICT', 'Email của bạn đã được xác minh.');
   await assertMailQuota(user.id, 'EMAIL_VERIFY');
-  await sendVerificationEmail(user);
+  await sendVerificationEmail(user, returnTo);
   return { retryAfterSec: MAIL_COOLDOWN_MS / 1000 };
 }
 

@@ -7,9 +7,9 @@ const PINES = [
   [576, 447, 0.63], [629, 448, 0.9], [666, 438, 0.51],
 ] as const;
 
-export function JourneyPines() {
-  return PINES.map(([x, y, scale], index) => (
-    <g key={x} transform={`translate(${x} ${y}) scale(${index % 2 ? -scale : scale} ${scale})`}>
+function PineShape() {
+  return (
+    <>
       <path d="M-59 1C-51-6-39-7-31-6-14-16 0-11 9-8 32-10 51-5 60 2 30 13-29 14-59 1Z" fill="#b6d9fc" fillOpacity=".36" />
       <path d="M-51 0C-35-5-25-10-12-8 8-10 18-5 42-2 35 4 22 6 10 6-18 9-32 3-51 0Z" fill="#e9f7ff" />
       <ellipse rx="34" ry="5" cy="1" fill="#15416d" fillOpacity=".3" />
@@ -18,8 +18,24 @@ export function JourneyPines() {
       <path d="M0-120C-5-104-14-91-23-83Q-15-81-11-83-23-66-33-58-26-55-20-57-34-37-45-28-31-19-14-24-5-20 1-20-7-32 3-40-1-52 5-63-1-70 5-83 0-95 0-120Z" fill="#17836e" />
       <path d="M0-120Q-7-100-20-87-14-84-8-90-3-83 3-89 11-86 19-89 5-105 0-120ZM-12-80Q-20-67-33-58-22-55-14-61-10-56-4-61 2-64 8-60 16-58 22-65 12-70 7-78-5-73-12-80ZM-18-54Q-32-38-43-30-31-25-22-32-16-36-9-30-3-26 7-33 19-29 25-36 16-40 9-49-6-44-18-54Z" fill="#e4f7ff" />
       <path d="M0-120Q-7-100-20-87-14-84-8-90-3-83 3-89 6-90 9-89 1-102 0-120ZM-12-80Q-20-67-33-58-22-55-14-61-10-56-4-61-9-68-12-80ZM-18-54Q-32-38-43-30-31-25-22-32-16-36-9-30-12-42-18-54Z" fill="#fff" />
+    </>
+  );
+}
+
+export function JourneyPines() {
+  return PINES.map(([x, y, scale], index) => (
+    <g key={x} transform={`translate(${x} ${y}) scale(${index % 2 ? -scale : scale} ${scale})`}>
+      <PineShape />
     </g>
   ));
+}
+
+export function JourneyPine() {
+  return (
+    <svg viewBox="-60 -124 120 140" aria-hidden="true">
+      <PineShape />
+    </svg>
+  );
 }
 
 const GIFT_COLORS: Record<MilestoneDef['key'], readonly [string, string, string, string]> = {

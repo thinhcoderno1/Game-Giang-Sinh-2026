@@ -1,5 +1,6 @@
 import 'server-only';
 import type { User } from '@/lib/generated/prisma/client';
+import { REFERRAL } from '@/lib/campaign/definition';
 import { assertAccepting, getCampaign } from '@/lib/campaign/service';
 import { audit, track } from '@/lib/server/audit';
 import { AppError } from '@/lib/server/errors';
@@ -30,12 +31,16 @@ export async function startRun(user: User, now: Date): Promise<{ runId: string; 
     const open = await tx.gameRun.findFirst({ where: { campaignId: campaign.id, userId: user.id, status: { in: [...OPEN_RUN_STATUSES] } } });
     if (open) return { runId: open.id, runNumber: open.runNumber, alreadyActive: true };
 
+    const used = await tx.gameRun.count({ where: { campaignId: campaign.id, userId: user.id } });
+    if (used >= REFERRAL.maxRuns) {
+      throw new AppError('NO_RUN_AVAILABLE', `Bạn đã dùng hết ${REFERRAL.maxRuns} lượt chơi của chương trình.`);
+    }
     const grant = await tx.runGrant.findFirst({
       where: { campaignId: campaign.id, userId: user.id, run: null },
       orderBy: [{ source: 'asc' }, { batch: 'asc' }],
     });
-    if (!grant) throw new AppError('NO_RUN_AVAILABLE', 'Bạn đã dùng hết lượt chơi. Mời 10 bạn để nhận thêm 1 lượt.');
-    const runNumber = (await tx.gameRun.count({ where: { campaignId: campaign.id, userId: user.id } })) + 1;
+    if (!grant) throw new AppError('NO_RUN_AVAILABLE', `Bạn đã dùng hết lượt chơi hiện có. Mời ${REFERRAL.perExtraRun} bạn hợp lệ để nhận thêm 1 lượt.`);
+    const runNumber = used + 1;
     const run = await tx.gameRun.create({ data: { campaignId: campaign.id, userId: user.id, grantId: grant.id, runNumber } });
     await audit(tx, { actorType: 'USER', actorId: user.id, action: 'RUN_STARTED', entityType: 'run', entityId: run.id, after: { runNumber, grant: `${grant.source}:${grant.batch}` } });
     await track(tx, 'run_started', run.id, user.id, { runNumber });

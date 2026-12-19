@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '@/lib/db';
 import { claimFinal, requestRedemption, treasureInfo } from '@/lib/services/rewards';
-import { grantExtraRuns, recordReferralOnLogin, tryQualifyReferralForInvitee } from '@/lib/services/referrals';
+import { grantExtraRuns, recordReferralOnLogin, referralSummary, tryQualifyReferralForInvitee } from '@/lib/services/referrals';
+import { getDashboard } from '@/lib/services/dashboard';
 import { ensureParticipant } from '@/lib/services/participants';
+import { markIdentityVerified } from '@/lib/auth/verify';
 import { startRun } from '@/lib/services/runs';
 import { getCampaign } from '@/lib/campaign/service';
 import { withTx } from '@/lib/server/tx';
@@ -153,7 +155,7 @@ describe('Yêu cầu đổi quà thủ công của dữ liệu cũ', () => {
     const runId = await makeEligibleRunFixture(campaignId, a.id);
     const r = await claimFinal(a, runId, NOW, () => 0);
     expect(await code(requestRedemption(b, r.reward.id, {}, NOW))).toBe('NOT_FOUND');
-    expect(await code(requestRedemption(a, r.reward.id, {}, vn('2027-01-01 00:00')))).toBe('REWARD_EXPIRED');
+    expect(await code(requestRedemption(a, r.reward.id, {}, vn('2026-12-26 00:00')))).toBe('REWARD_EXPIRED');
     // Quà cuối với RNG này là dịch vụ FREE → cấp vào Portal → bắt buộc email Portal
     expect(r.reward.code).toBe('FREE_CLOUD_PLATINUM');
     expect(r.reward.needsPortal).toBe(true);
@@ -184,8 +186,8 @@ describe('Yêu cầu đổi quà thủ công của dữ liệu cũ', () => {
 });
 
 describe('Referral', () => {
-  async function inviterWithCode() {
-    const inviter = await makeUser({ name: 'Inviter' });
+  async function inviterWithCode(verified = true) {
+    const inviter = await makeUser({ name: 'Inviter', verified });
     const c = await getCampaign();
     const p = await ensureParticipant(c, inviter, vn('2026-12-18 08:00'));
     return { inviter, code: p.referralCode };
@@ -202,36 +204,55 @@ describe('Referral', () => {
     await completeLevels(invitee, r.runId, REFERRAL.qualifyingLevels, now); // đủ 3 màn đầu (v4)
   }
 
-  it('REF-01/02: 9 → 0 lượt; 10 → 1; 20 → 2 (không trùng)', async () => {
+  it('REF-01/02: 4 bạn chưa có lượt thưởng, đủ 5 cấp một lượt, 10 vẫn chỉ có một lượt', async () => {
     const { inviter, code: refCode } = await inviterWithCode();
     const at = vn('2026-12-19 10:00');
     const invitees: Awaited<ReturnType<typeof makeUser>>[] = [];
-    for (let i = 0; i < 20; i++) invitees.push(await newInvitee(refCode, at));
-    for (let i = 0; i < 9; i++) await qualify(invitees[i]!);
-    expect(await prisma.runGrant.count({ where: { userId: inviter.id, source: 'REFERRAL' } })).toBe(0);
-    await qualify(invitees[9]!);
+    for (let i = 0; i < 10; i++) invitees.push(await newInvitee(refCode, at));
+    for (const invitee of invitees.slice(0, 4)) await qualify(invitee);
+    expect(await referralSummary(inviter, refCode)).toMatchObject({ qualified: 4, extraRunsEarned: 0, progressToNext: 4 });
+    await qualify(invitees[4]!);
+    expect(await referralSummary(inviter, refCode)).toMatchObject({ qualified: 5, extraRunsEarned: 1, progressToNext: 5 });
+    for (const invitee of invitees.slice(5)) await qualify(invitee);
+    expect(await referralSummary(inviter, refCode)).toMatchObject({ qualified: 10, extraRunsEarned: 1, progressToNext: 5 });
     expect(await prisma.runGrant.count({ where: { userId: inviter.id, source: 'REFERRAL' } })).toBe(1);
-    for (let i = 10; i < 20; i++) await qualify(invitees[i]!);
-    expect(await prisma.runGrant.count({ where: { userId: inviter.id, source: 'REFERRAL' } })).toBe(2);
-    expect(await prisma.referral.count({ where: { inviterId: inviter.id, status: 'QUALIFIED' } })).toBe(20);
     // Không cấp điểm cho referral
     expect(await prisma.pointEvent.count({ where: { userId: inviter.id } })).toBe(0);
   });
 
-  it('REF-02: 30 bạn hợp lệ (rải theo giờ) → đúng 3 lượt, không cấp trùng khi đối soát lại', async () => {
+  it('RUN: lượt thưởng cũ vẫn lưu nhưng tổng số lượt mới bị giới hạn ở hai', async () => {
     const { inviter, code: refCode } = await inviterWithCode();
     const at = vn('2026-12-19 10:00');
-    const invitees: Awaited<ReturnType<typeof makeUser>>[] = [];
-    for (let i = 0; i < 30; i++) invitees.push(await newInvitee(refCode, at));
-    for (let i = 0; i < 30; i++) {
-      // 10 người mỗi 2 giờ — dưới ngưỡng tốc độ 20/giờ
-      const now = vn(`2026-12-20 ${String(8 + Math.floor(i / 10) * 2).padStart(2, '0')}:${String(i % 10).padStart(2, '0')}`);
-      const r = await startRun(invitees[i]!, now);
-      await completeLevels(invitees[i]!, r.runId, REFERRAL.qualifyingLevels, now);
-    }
-    expect(await prisma.referral.count({ where: { inviterId: inviter.id, status: 'QUALIFIED' } })).toBe(30);
-    await Promise.all(Array.from({ length: 5 }, () => withTx((tx) => grantExtraRuns(tx, campaignId, inviter.id))));
-    expect(await prisma.runGrant.count({ where: { userId: inviter.id, source: 'REFERRAL' } })).toBe(3);
+    await prisma.runGrant.createMany({
+      data: [1, 2].map((batch) => ({ campaignId, userId: inviter.id, source: 'REFERRAL', batch })),
+    });
+    expect((await getDashboard(inviter, at)).runs).toEqual({ available: 2, used: 0, total: 2, fromReferral: 1 });
+    const first = await startRun(inviter, at);
+    await prisma.gameRun.update({ where: { id: first.runId }, data: { status: 'FINAL_CLAIMED' } });
+    const [second, retry] = await Promise.all([startRun(inviter, at), startRun(inviter, at)]);
+    expect(second).toMatchObject({ runNumber: 2 });
+    expect(retry.runId).toBe(second.runId);
+    await prisma.gameRun.update({ where: { id: second.runId }, data: { status: 'EXPIRED' } });
+    expect(await code(startRun(inviter, at))).toBe('NO_RUN_AVAILABLE');
+    const dashboard = await getDashboard(inviter, at);
+    expect(dashboard.runs).toEqual({ available: 0, used: 2, total: 2, fromReferral: 1 });
+    expect(dashboard.completedRuns).toHaveLength(2);
+    expect(await referralSummary(inviter, refCode)).toMatchObject({ extraRunsEarned: 1, progressToNext: 5 });
+    expect(await prisma.runGrant.count({ where: { userId: inviter.id, source: 'REFERRAL' } })).toBe(2);
+  });
+
+  it('Chỉ hiển thị mã và ghi nhận lời mời mới sau khi người mời xác minh email', async () => {
+    const { inviter, code: refCode } = await inviterWithCode(false);
+    const at = vn('2026-12-19 10:00');
+    expect((await referralSummary(inviter, refCode)).code).toBeNull();
+    expect((await getDashboard(inviter, at)).referral.code).toBeNull();
+    const ignored = await newInvitee(refCode, at);
+    expect(await prisma.referral.count({ where: { inviteeId: ignored.id } })).toBe(0);
+    const verified = await markIdentityVerified(inviter.id, at, 'email_link');
+    expect((await referralSummary(verified, refCode)).code).toBe(refCode);
+    expect((await getDashboard(verified, at)).referral.code).toBe(refCode);
+    const invited = await newInvitee(refCode, at);
+    expect(await prisma.referral.findFirst({ where: { inviteeId: invited.id } })).toMatchObject({ inviterId: inviter.id });
   });
 
   it('REF-03: tài khoản cũ / tự giới thiệu / referral trùng → không tính', async () => {
@@ -254,7 +275,7 @@ describe('Referral', () => {
     expect(await prisma.referral.count({ where: { inviteeId: returning.id } })).toBe(0);
   });
 
-  it('REF-04: chưa xác thực hoặc chưa vượt màn 1 → pending, chưa cấp lượt', async () => {
+  it('REF-04: chưa xác minh hoặc chưa vượt đủ 3 màn đầu → chưa cấp lượt', async () => {
     const { code: refCode } = await inviterWithCode();
     const at = vn('2026-12-19 10:00');
     const unverified = await newInvitee(refCode, at, { verified: false });
@@ -267,13 +288,13 @@ describe('Referral', () => {
     expect((await prisma.referral.findFirstOrThrow({ where: { inviteeId: verified.id } })).status).toBe('VERIFIED');
   });
 
-  it('REF-05: lần đủ điều kiện thứ 10 bị retry/đồng thời → chỉ cấp 1 lượt', async () => {
+  it('REF-05: lần đủ điều kiện thứ 5 bị retry/đồng thời → chỉ cấp 1 lượt', async () => {
     const { inviter, code: refCode } = await inviterWithCode();
     const at = vn('2026-12-19 10:00');
     const invitees: Awaited<ReturnType<typeof makeUser>>[] = [];
-    for (let i = 0; i < 10; i++) invitees.push(await newInvitee(refCode, at));
-    for (let i = 0; i < 9; i++) await qualify(invitees[i]!);
-    const last = invitees[9]!;
+    for (let i = 0; i < 5; i++) invitees.push(await newInvitee(refCode, at));
+    for (const invitee of invitees.slice(0, 4)) await qualify(invitee);
+    const last = invitees[4]!;
     const r = await startRun(last, vn('2026-12-20 10:00'));
     await completeLevels(last, r.runId, REFERRAL.qualifyingLevels, vn('2026-12-20 10:00'));
     await Promise.all(Array.from({ length: 8 }, () => tryQualifyReferralForInvitee(last.id, vn('2026-12-20 10:01'))));

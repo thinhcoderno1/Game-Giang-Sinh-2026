@@ -1,18 +1,23 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
-import { Check, Clock, Lock, Play, Server, Snowflake, TreePine, Vault, X } from 'lucide-react';
-import { POINTS } from '@/lib/campaign/definition';
+import { Fragment, useEffect, useRef } from 'react';
+import { Check, Clock, Lock, Play, Server, TreePine, Vault, X } from 'lucide-react';
+import { JourneyGift, JourneyPine } from '@/app/_components/HeroJourneyArt';
+import { MILESTONES, POINTS } from '@/lib/campaign/definition';
 import type { ChallengeSummary, LevelSummary } from '@/lib/services/challenges';
 import { Dato } from '@/components/brand/Dato';
 import { ENGINE_META, fmtDuration } from '@/components/game/engineMeta';
 import { howTo } from '@/components/game/HowTo';
 
 /** Vị trí ngang (tỉ lệ) của 8 nút màn dọc theo con đường — zigzag để chừa chỗ cho nhãn và DATO */
-const XS = [0.3, 0.7, 0.32, 0.68, 0.3, 0.7, 0.32, 0.68];
+const STOP_X = [30, 70, 32, 68, 30, 70, 32, 68] as const;
 const ROW = 132;
 const TOP = 92;
 const VAULT_GAP = 120;
+const DATA_CENTER_START = 5;
+const GIFTS_BY_LEVEL = new Map(MILESTONES.filter((m) => !m.requiresAllLevels).map((m) => [m.points / POINTS.challengeComplete, m.key]));
+// Khoảng cách tới mép bản đồ (%), độ lệch dọc (px) và kích thước tương đối.
+const PINE_POSITIONS = [[12, -13, 0.92], [16, 8, 1.05], [10, -12, 0.8], [14, 3, 1.04], [9, -6, 0.87], [14, 12, 1.06], [10, -3, 0.82]] as const;
 
 const DIFF_CLASS: Record<string, string> = { 'Dễ': 'is-d1', 'Trung bình': 'is-d2', 'Thử thách': 'is-d4' };
 
@@ -34,45 +39,60 @@ function nodeY(i: number) {
 export function JourneyMap({ levels, next, hasRun, finalEligible, runId, onOpenLevel }: MapProps) {
   const n = levels.length;
   const height = nodeY(n - 1) + VAULT_GAP + 96;
-  const pts = levels.map((_, i) => ({ x: (XS[i] ?? 0.5) * 100, y: nodeY(i) }));
+  const dataCenterY = nodeY(DATA_CENTER_START - 1) - ROW / 2;
+  const pts = levels.map((_, i) => ({ x: STOP_X[i] ?? 50, y: nodeY(i) }));
   const vault = { x: 50, y: nodeY(n - 1) + VAULT_GAP };
   const all = [...pts, vault];
   const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => {
     const mid = (a.y + b.y) / 2;
-    const corner = Math.sign(b.x - a.x) * 4;
-    return `V ${mid - 16} L ${a.x + corner} ${mid} H ${b.x - corner} L ${b.x} ${mid + 16} V ${b.y}`;
+    return `C ${a.x} ${mid} ${b.x} ${mid} ${b.x} ${b.y}`;
   };
-  const fullPath = `M ${all[0]!.x} ${all[0]!.y - 60} L ${all[0]!.x} ${all[0]!.y} ` + all.slice(1).map((p, i) => seg(all[i]!, p)).join(' ');
+  const pathStart = `M ${all[0]!.x} ${all[0]!.y - 60} V ${all[0]!.y}`;
+  const segments = all.slice(1).map((p, i) => seg(all[i]!, p));
+  const fullPath = [pathStart, ...segments].join(' ');
   // Đoạn đường đã đi: tới màn hiện tại (hoặc tới kho quà khi xong cả 8 màn)
   const doneLevels = levels.filter((l) => l.status === 'COMPLETED').length;
   const reach = hasRun ? Math.min(doneLevels, n) : -1;
-  const progressPath =
-    reach < 0 ? '' : `M ${all[0]!.x} ${all[0]!.y - 60} L ${all[0]!.x} ${all[0]!.y} ` + all.slice(1, reach + 1).map((p, i) => seg(all[i]!, p)).join(' ');
+  const progressPath = reach < 0 ? '' : [pathStart, ...segments.slice(0, reach)].join(' ');
   const currentLevel = hasRun ? (next?.level ?? null) : 1;
 
   return (
     <div className="g-map" style={{ height }}>
       <svg className="g-map-path" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden>
+        <path className="g-map-drift" d="M0 112C17 91 19 146 39 137S71 102 100 122V166C74 151 58 184 35 178S14 151 0 165Z" />
+        <path className="g-map-drift" transform={`translate(0 ${dataCenterY - 59})`} d="M0 28C21 53 47 9 70 18S87 44 100 33V102C80 114 78 81 60 75S29 100 0 90Z" />
+        <path className="g-map-drift" transform={`translate(0 ${vault.y - 120})`} d={`M0 63C20 20 38 101 65 73S91 47 100 56V${height - vault.y + 120}H0Z`} />
+        <path d={fullPath} className="g-road-edge" vectorEffect="non-scaling-stroke" />
         <path d={fullPath} className="g-road-base" vectorEffect="non-scaling-stroke" />
         <path d={fullPath} className="g-road-dash" vectorEffect="non-scaling-stroke" />
         {progressPath && <path d={progressPath} className="g-road-done" vectorEffect="non-scaling-stroke" />}
       </svg>
 
       {/* Khu vực */}
-      <div className="g-zone" style={{ top: 18 }}>
+      <div className="g-zone g-zone--workshop" style={{ top: 18 }}>
         <TreePine size={14} aria-hidden /> Khu A · Xưởng quà Giáng sinh
       </div>
-      <div className="g-zone" style={{ top: nodeY(4) - ROW / 2 }}>
+      <div className="g-zone g-zone--data" style={{ top: dataCenterY }}>
         <Server size={14} aria-hidden /> Khu B · Data Center
       </div>
 
-      {/* Trang trí: cây thông & tủ máy chủ ở lề, giữa các hàng */}
-      {levels.slice(0, n - 1).map((_, i) => {
-        const Icon = i < 3 ? TreePine : i === 3 ? Snowflake : Server;
+      {levels.slice(0, n - 1).map((level, i) => {
+        const gift = GIFTS_BY_LEVEL.get(level.level);
+        const side = pts[i]!.x < 50 ? 89 : 11;
+        const y = nodeY(i) + ROW / 2;
+        const [inset, offset, scale] = PINE_POSITIONS[i] ?? [11, 0, 1];
+        const pineLeft = (gift ? 100 - side : side) < 50 ? inset : 100 - inset;
         return (
-          <span key={`d${i}`} className="g-deco" style={{ top: nodeY(i) + ROW / 2, left: XS[i]! < 0.5 ? '91%' : '9%' }} aria-hidden>
-            <Icon size={i % 2 ? 22 : 18} />
-          </span>
+          <Fragment key={level.level}>
+            <span className="g-deco g-deco--pine" style={{ top: y + offset, left: `${pineLeft}%`, scale }} aria-hidden>
+              <JourneyPine />
+            </span>
+            {gift && (
+              <span className="g-deco g-deco--gift" style={{ top: y, left: `${side}%` }} aria-hidden>
+                <JourneyGift tone={gift} />
+              </span>
+            )}
+          </Fragment>
         );
       })}
 

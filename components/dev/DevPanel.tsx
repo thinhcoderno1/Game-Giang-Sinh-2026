@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { LEVELS } from '@/lib/campaign/definition';
+import { LEVELS, REFERRAL } from '@/lib/campaign/definition';
 import { api } from '@/lib/client/api';
 import { useToast } from '@/components/ui/Toast';
 
@@ -27,7 +27,7 @@ export function DevPanel(p: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState('');
-  const [refCount, setRefCount] = useState(10);
+  const [refCount, setRefCount] = useState<number>(REFERRAL.perExtraRun);
   const [claimRun, setClaimRun] = useState(p.runs[0]?.id ?? '');
   const [claimCode, setClaimCode] = useState(p.finalCodes[0]?.code ?? '');
   const [skipLevel, setSkipLevel] = useState(1);
@@ -109,7 +109,7 @@ export function DevPanel(p: Props) {
             <h3 className="mt-2 font-semibold">Giả lập bạn được mời</h3>
             <div className="mt-1 flex items-center gap-2">
               <input aria-label="Số bạn" type="number" min={1} max={30} value={refCount} onChange={(e) => setRefCount(Number(e.target.value))} className="w-20 rounded-lg border border-signal/20 bg-night-950 px-2 py-1.5" />
-              <button disabled={busy} className="btn btn-secondary !min-h-9 text-sm" onClick={() => run({ action: 'referrals', count: refCount, completeLevel1: true }, `Đã tạo ${refCount} bạn hợp lệ`)}>Tạo + vượt màn 1</button>
+              <button disabled={busy} className="btn btn-secondary !min-h-9 text-sm" onClick={() => run({ action: 'referrals', count: refCount, completeLevel1: true }, `Đã tạo ${refCount} bạn hợp lệ`)}>Tạo + vượt {REFERRAL.qualifyingLevels} màn đầu</button>
               <button disabled={busy} className="btn btn-ghost !min-h-9 text-sm" onClick={() => run({ action: 'referrals', count: refCount, completeLevel1: false }, `Đã tạo ${refCount} bạn chưa vượt màn`)}>Chỉ tạo</button>
             </div>
             <h3 className="mt-4 font-semibold">Nhảy tới minigame</h3>

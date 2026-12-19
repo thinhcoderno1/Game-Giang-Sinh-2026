@@ -52,4 +52,4 @@ export function isVerificationError(code: string): boolean {
   return VERIFY_CODES.has(code);
 }
 
-export const VERIFY_GUIDE = 'Mở trang “Xác minh tài khoản” (menu tài khoản hoặc /xac-thuc-email) để xác minh bằng Google, rồi thử lại.';
+export const VERIFY_GUIDE = 'Bấm “Xác minh ngay” trên trang Hành trình để xác minh email, rồi thử lại.';

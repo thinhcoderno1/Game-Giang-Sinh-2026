@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowRight, BookOpen, Gift, Info, ScrollText, ShieldCheck, Ticket, Trophy, Users, Vault } from 'lucide-react';
+import { ArrowRight, BookOpen, Gift, Info, Map as MapIcon, ScrollText, ShieldCheck, Ticket, Trophy, Users, Vault } from 'lucide-react';
+import { HeroSnowbank } from '@/app/_components/HeroSnow';
 import { LEVELS, POINTS, REFERRAL } from '@/lib/campaign/definition';
 import type { LevelSummary } from '@/lib/services/challenges';
 import type { Dashboard } from '@/lib/services/dashboard';
@@ -63,7 +64,7 @@ export function GameHome({ d }: { d: Dashboard }) {
           </div>
         </div>
       )}
-      {!d.user.verificationIssue && !d.user.identityVerified && <VerifyNotice returnTo="/game" reason="nhận quà và để lượt mời bạn bè được tính" />}
+      {!d.user.verificationIssue && !d.user.identityVerified && <VerifyNotice returnTo="/game" reason="nhận quà và mời bạn bè" />}
       {d.status.reason && (
         <div className="g-banner mb-4" role="status">
           <Info size={18} aria-hidden className="shrink-0" />
@@ -84,6 +85,7 @@ export function GameHome({ d }: { d: Dashboard }) {
 
       {/* Thẻ nhiệm vụ: hành động chính */}
       <section className="g-mission mb-4" aria-labelledby="mission-title">
+        <HeroSnowbank />
         <div className="min-w-0 flex-1">
           <p className="eyebrow">{run ? `Lượt #${run.runNumber}` : d.runs.used > 0 ? 'Lượt mới' : 'Sẵn sàng xuất phát'}</p>
           {run && run.next && nextLevel && nextChallenge ? (
@@ -125,7 +127,9 @@ export function GameHome({ d }: { d: Dashboard }) {
               <h1 id="mission-title" className="section-title mt-2 text-2xl sm:text-3xl">
                 Bạn đã dùng hết lượt chơi
               </h1>
-              <p className="mt-0.5 text-sm text-quest-muted">{REFERRAL.message} — mỗi lượt mới là bộ đề hoàn toàn mới.</p>
+              <p className="mt-0.5 text-sm text-quest-muted">
+                {d.runs.used >= REFERRAL.maxRuns ? `Bạn đã đạt giới hạn ${REFERRAL.maxRuns} lượt của chương trình.` : REFERRAL.message}
+              </p>
             </>
           )}
         </div>
@@ -144,7 +148,7 @@ export function GameHome({ d }: { d: Dashboard }) {
             </Link>
           ) : !run && d.runs.available > 0 ? (
             <StartRunButton label={d.runs.used > 0 ? 'Bắt đầu lượt tiếp theo' : 'Bắt đầu lượt chơi'} disabled={!canPlay} />
-          ) : !run ? (
+          ) : !run && d.status.accepting && d.runs.used < REFERRAL.maxRuns ? (
             <Link href="/invite" className="btn btn-primary btn-hero w-full sm:w-auto">
               <Users size={20} aria-hidden /> Mời bạn nhận thêm lượt
             </Link>
@@ -154,8 +158,9 @@ export function GameHome({ d }: { d: Dashboard }) {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
         <section className="rack overflow-hidden p-0" aria-labelledby="map-title">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5">
-            <h2 id="map-title" className="text-lg font-bold">
+          <div className="g-dashboard-map-head flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 sm:px-5">
+            <h2 id="map-title" className="flex items-center gap-2.5 text-lg font-bold">
+              <span className="g-dashboard-icon" aria-hidden><MapIcon size={19} /></span>
               Bản đồ hành trình
             </h2>
             <Link href="/game/tutorial" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-brand-600 hover:underline">
@@ -175,7 +180,7 @@ export function GameHome({ d }: { d: Dashboard }) {
             </div>
           </section>
 
-          <section className="rack p-4 sm:p-5" aria-labelledby="vault-title">
+          <section className="g-dashboard-vault rack p-4 sm:p-5" aria-labelledby="vault-title">
             <div className="flex items-center gap-3">
               <span className={`g-vault-mini ${run?.finalEligible ? 'is-open' : ''}`} aria-hidden>
                 <Vault size={24} />
@@ -207,7 +212,7 @@ export function GameHome({ d }: { d: Dashboard }) {
               Lượt chơi & mời bạn
             </h2>
             <div className="mt-2 flex items-center gap-3">
-              <Ticket size={28} className="text-brand-600" aria-hidden />
+              <span className="g-dashboard-icon g-dashboard-icon--pine" aria-hidden><Ticket size={22} /></span>
               <p>
                 <span className="text-2xl font-extrabold tabular-nums">{d.runs.available}</span> <span className="text-quest-muted">lượt còn lại</span>
                 <span className="block text-xs text-quest-muted">
@@ -217,7 +222,8 @@ export function GameHome({ d }: { d: Dashboard }) {
                 </span>
               </p>
             </div>
-            <p className="mt-3 text-sm font-semibold">{REFERRAL.message}</p>
+            <p className="mt-3 text-sm font-semibold">{ref.extraRunsEarned ? 'Đã nhận 1 lượt thưởng từ mời bạn' : REFERRAL.message}</p>
+            <p className="text-xs text-quest-muted">Tối đa {REFERRAL.maxRuns} lượt chơi mỗi người.</p>
             <div className="mt-2 flex items-center gap-3">
               <div className="g-ref-dots flex-1" aria-hidden>
                 {Array.from({ length: ref.perExtraRun }, (_, k) => (
@@ -232,12 +238,12 @@ export function GameHome({ d }: { d: Dashboard }) {
               Hợp lệ {ref.qualified} · Đang chờ {ref.pending} · Đang xác minh {ref.review}
             </p>
             <Link href="/invite" className="btn btn-secondary mt-3 w-full">
-              <Users size={16} aria-hidden /> Mời bạn bè
+              <Users size={16} aria-hidden /> {ref.extraRunsEarned ? 'Xem lượt mời' : 'Mời bạn bè'}
             </Link>
           </section>
 
-          <Link href="/rewards" className="rack flex items-center gap-3 p-4 hover:border-gold-400/60 sm:p-5">
-            <Gift size={26} className="text-quest-amber" aria-hidden />
+          <Link href="/rewards" className="g-dashboard-gifts rack flex items-center gap-3 p-4 sm:p-5">
+            <span className="g-dashboard-icon" aria-hidden><Gift size={22} /></span>
             <span className="min-w-0 flex-1">
               <span className="block font-bold">Kho quà của tôi</span>
               <span className="block text-xs text-quest-muted">

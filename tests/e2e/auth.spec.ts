@@ -33,7 +33,9 @@ async function registerViaUi(page: Page, email: string, name = 'Nguyễn Văn B�
 }
 
 test('Đăng ký: lỗi hiển thị ngay dưới ô (trống, email sai, mật khẩu ngắn, nhập lại không khớp); không tràn ngang', async ({ page }) => {
-  await page.goto('/dang-ky');
+  await page.goto('/dang-ky?thongbao=dang-ky-email');
+  await expect(page.getByText('Hãy tạo tài khoản Game bằng email và mật khẩu để bắt đầu chơi.')).toBeVisible();
+  await expect(page.getByRole('main').getByText(/Google/)).toHaveCount(0);
   await noHorizontalOverflow(page);
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
   await expect(page.getByText('Vui lòng nhập họ và tên.')).toBeVisible();
@@ -58,9 +60,10 @@ test('Đăng ký: lỗi hiển thị ngay dưới ô (trống, email sai, mật 
   await page.waitForURL('**/dang-nhap');
   await expect(page.getByRole('heading', { name: 'Chào mừng trở lại!' })).toBeVisible();
   await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'username');
+  await expect(page.getByText('Đăng nhập bằng Google', { exact: true })).toBeVisible();
 });
 
-test('Đăng ký → vào chơi ngay (không xác thực email); nhận quà cần xác minh tài khoản; xác minh qua link (dev mail); email trùng bị báo lỗi', async ({ page }) => {
+test('Đăng ký cho phép chơi ngay, xác minh email để nhận quà và mở lời mời, email trùng bị báo lỗi', async ({ page }) => {
   await prepare(page);
   const email = uniqueEmail('dangky');
   await registerViaUi(page, email, 'Trần Thị Ánh Tuyết');
@@ -69,25 +72,37 @@ test('Đăng ký → vào chơi ngay (không xác thực email); nhận quà c�
   // Chơi được: API game mở; nhắc xác minh để nhận quà
   expect((await page.request.get('/api/game/dashboard')).status()).toBe(200);
   expect((await page.request.get('/api/campaign/prizes')).status()).toBe(200);
-  await expect(page.getByText('Xác minh tài khoản để nhận quà và để lượt mời bạn bè được tính')).toBeVisible();
+  await expect(page.getByText('Xác minh email để nhận quà và mời bạn bè')).toBeVisible();
   const me = (await (await page.request.get('/api/me')).json()) as { data: { verified: boolean; identityVerified: boolean } };
   expect(me.data).toMatchObject({ verified: true, identityVerified: false });
 
+  await page.goto('/invite');
+  await expect(page.getByText('Xác minh email để nhận quà và mời bạn bè')).toBeVisible();
+  const referralLinkLabel = page.getByText('Link giới thiệu của bạn', { exact: true });
+  await expect(referralLinkLabel).toHaveCount(0);
+  await expect(page.getByRole('img', { name: /Mã QR link giới thiệu/ })).toHaveCount(0);
+  expect((await (await page.request.get('/api/referrals/me')).json()).data.code).toBeNull();
+
   // Trang xác minh: Google (chính) + link email (vì máy dev có hộp thư giả lập)
   await page.getByRole('link', { name: 'Xác minh ngay' }).click();
-  await page.waitForURL(/\/xac-thuc-email\?returnTo=%2Fgame/);
-  await expect(page.getByRole('heading', { name: 'Xác minh tài khoản' })).toBeVisible();
+  await page.waitForURL(/\/xac-thuc-email\?returnTo=%2Finvite/);
+  await expect(page.getByRole('heading', { name: 'Xác minh email' })).toBeVisible();
   await noHorizontalOverflow(page);
   await page.getByRole('button', { name: 'Nhận link xác minh qua email' }).click();
   await tickCaptcha(page);
   const send = page.getByRole('button', { name: 'Nhận link xác minh qua email' });
   if (await send.isVisible() && (await send.isEnabled())) await send.click();
-  await expect(page.getByText('Đã gửi link xác minh.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã lưu link xác minh vào hộp thư giả lập.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mở hộp thư giả lập' })).toHaveAttribute('href', '/dev#hop-thu');
 
   const link = await devMailLink(page, email, '/xac-thuc-email/xac-nhan');
   await page.goto(link);
-  await page.waitForURL((u) => u.pathname === '/game');
-  await expect(page.getByText('Xác minh tài khoản để nhận quà')).toHaveCount(0);
+  await page.waitForURL((u) => u.pathname === '/invite');
+  await expect(page.getByText('Xác minh email để nhận quà và mời bạn bè')).toHaveCount(0);
+  await expect(referralLinkLabel).toBeVisible();
+  await expect(page.getByRole('img', { name: /Mã QR link giới thiệu/ })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Tiến độ 0 trên 5 bạn hợp lệ' })).toBeVisible();
+  expect((await (await page.request.get('/api/referrals/me')).json()).data.code).toMatch(/^[A-Z2-9]{8}$/);
   expect(((await (await page.request.get('/api/me')).json()) as { data: { identityVerified: boolean } }).data.identityVerified).toBe(true);
 
   // Đăng ký lại cùng email (khác hoa/thường) → báo lỗi ngay dưới ô email

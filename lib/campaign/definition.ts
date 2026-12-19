@@ -7,8 +7,8 @@
  * File này dùng chung client/server: không chứa bí mật.
  */
 
-/** v4 (19/12/2026): voucher nhận qua email, kể cả quà FREE. */
-export const CONFIG_VERSION = '2026.12.19-v4';
+/** v6 (19/12/2026): voucher có hiệu lực đến hết ngày 25/12/2026. */
+export const CONFIG_VERSION = '2026.12.19-v6';
 export const RULES_VERSION = 'quest-v3';
 
 export const CAMPAIGN = {
@@ -21,8 +21,8 @@ export const CAMPAIGN = {
   startAt: '2026-12-16T17:00:00.000Z',
   /** 00:00 26/12/2026 GMT+7 (exclusive) — hết chơi, referral, nhận quà cuối */
   endAt: '2026-12-25T17:00:00.000Z',
-  /** 00:00 01/01/2027 GMT+7 (exclusive) — hạn sử dụng quà (dự kiến) */
-  redeemUntil: '2026-12-31T17:00:00.000Z',
+  /** Hết hạn từ 00:00 ngày 26/12/2026 GMT+7. */
+  redeemUntil: '2026-12-25T17:00:00.000Z',
 } as const;
 
 /**
@@ -40,12 +40,14 @@ export const POINTS = {
   levelsRequiredForFinal: 8,
 } as const;
 
+const REFERRALS_FOR_EXTRA_RUN = 5;
+
 export const REFERRAL = {
-  /** Mỗi 10 referral hợp lệ = 1 lượt chơi bổ sung, không giới hạn cứng */
-  perExtraRun: 10,
+  perExtraRun: REFERRALS_FOR_EXTRA_RUN,
+  maxRuns: 2,
   /** Referral hợp lệ khi người được mời hoàn thành đủ N màn đầu trong một lượt (quyết định 17/12/2026: 3 màn, vì mỗi màn chỉ còn 1 minigame) */
   qualifyingLevels: 3,
-  message: 'Mời 10 bạn – Nhận thêm 1 lượt chơi',
+  message: `Mời ${REFERRALS_FOR_EXTRA_RUN} bạn – Nhận thêm 1 lượt chơi`,
 } as const;
 
 /**
