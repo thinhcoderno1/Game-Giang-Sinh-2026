@@ -2,10 +2,11 @@ import 'server-only';
 import { randomInt } from 'node:crypto';
 import type { User } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/db';
-import { CONFIG_VERSION, POINTS, TOTAL_WEIGHT_BP } from '@/lib/campaign/definition';
+import { CONFIG_VERSION, POINTS } from '@/lib/campaign/definition';
+import { TOTAL_WEIGHT_BP } from '@/lib/campaign/final-rewards';
 import { assertAccepting, getCampaign } from '@/lib/campaign/service';
 import { CURRENT_CHALLENGE_KEY, isFinalEligible, runScore } from '@/lib/points/rules';
-import { currentProbabilities, drawFinal, validateWeights, type DrawCandidate, type RandomInt } from '@/lib/rewards/draw';
+import { drawFinal, validateWeights, type DrawCandidate, type RandomInt } from '@/lib/rewards/draw';
 import { audit, track } from '@/lib/server/audit';
 import { AppError } from '@/lib/server/errors';
 import { lockParticipant, lockRun, withTx } from '@/lib/server/tx';
@@ -212,24 +213,18 @@ export interface TreasureInfo {
   challengesCompleted: number;
   /** Tài khoản đang rà soát → kho quà tạm khóa (không bốc thăm) */
   underReview: boolean;
-  accountHasFree: boolean;
-  dataAt: string;
-  /** KHÔNG có số lượng/tồn kho (quyết định 17/12/2026: không hiển thị số lượng cho người chơi) */
-  prizes: { code: string; name: string; tier: string; limited: boolean; soldOut: boolean; baseProbability: number; currentProbability: number; conditions: string }[];
 }
 
-/** Thông tin kho báu: bảng quà, tồn kho thật (server), xác suất ban đầu + hiện tại. Không cấp quà. */
+/** Tiến độ mở kho và phần quà đã cấp của lượt chơi. */
 export async function treasureInfo(user: User, runId: string, now: Date): Promise<TreasureInfo> {
   const campaign = await getCampaign();
   const run = await prisma.gameRun.findFirst({ where: { id: runId, userId: user.id, campaignId: campaign.id } });
   if (!run) throw new AppError('NOT_FOUND', 'Không tìm thấy lượt chơi.');
-  const [participant, challengesCompleted, claimed, freeCount] = await Promise.all([
+  const [participant, challengesCompleted, claimed] = await Promise.all([
     prisma.campaignUser.findUnique({ where: { campaignId_userId: { campaignId: campaign.id, userId: user.id } }, select: { status: true } }),
     prisma.pointEvent.count({ where: { campaignId: campaign.id, userId: user.id, sourceType: 'CHALLENGE_COMPLETE', runId } }),
     prisma.rewardGrant.findFirst({ where: { runId, sourceType: 'FINAL' }, include: { definition: true, redemption: true } }),
-    prisma.freeRewardClaim.count({ where: { campaignId: campaign.id, userId: user.id } }),
   ]);
-  const prizes = await publicPrizeTable(campaign.id, freeCount > 0);
   const score = runScore(challengesCompleted);
   return {
     eligible: !claimed && isFinalEligible(score, challengesCompleted),
@@ -237,34 +232,7 @@ export async function treasureInfo(user: User, runId: string, now: Date): Promis
     score,
     challengesCompleted,
     underReview: (participant?.status ?? 'ACTIVE') !== 'ACTIVE',
-    accountHasFree: freeCount > 0,
-    dataAt: new Date().toISOString(),
-    prizes,
   };
-}
-
-export async function publicPrizeTable(campaignId: string, accountHasFree = false): Promise<TreasureInfo['prizes']> {
-  const defs = [...(await rewardDefs(prisma, campaignId)).values()].filter((d) => d.sourceType === 'FINAL').sort((a, b) => a.sortOrder - b.sortOrder);
-  const inv = await prisma.rewardInventory.findMany({ where: { rewardDefinitionId: { in: defs.map((d) => d.id) } } });
-  const rem = new Map(inv.map((i) => [i.rewardDefinitionId, i.remainingQuantity]));
-  const cands: DrawCandidate[] = defs.map((d) => ({
-    code: d.code,
-    weightBp: d.weightBp ?? 0,
-    limited: d.quantity !== null,
-    isFree: d.isFree,
-    inStock: d.quantity === null || (rem.get(d.id) ?? 0) > 0,
-  }));
-  const probs = currentProbabilities(cands, { accountHasFree, total: TOTAL_WEIGHT_BP });
-  return defs.map((d) => ({
-    code: d.code,
-    name: d.name,
-    tier: d.tier,
-    limited: d.quantity !== null,
-    soldOut: d.quantity !== null && (rem.get(d.id) ?? 0) <= 0,
-    baseProbability: (d.weightBp ?? 0) / TOTAL_WEIGHT_BP,
-    currentProbability: probs[d.code] ?? 0,
-    conditions: d.conditions,
-  }));
 }
 
 /**

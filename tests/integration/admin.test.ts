@@ -11,6 +11,7 @@ import {
   getOverview,
   getPlayer,
   listAudit,
+  listFinalPrizeOdds,
   listFraud,
   listPlayers,
   listRuns,
@@ -145,6 +146,17 @@ describe('Admin (Phase 5)', () => {
     expect(list.rows[0]?.displayName).toBeNull();
     expect(list.rows[0]?.account).not.toBe(u.email);
     expect(list.rows[0]?.account).toContain('…@test.local');
+  });
+
+  it('Chỉ admin đọc được số suất và tỷ lệ hiện tại của quà cuối', async () => {
+    expect(await code(listFinalPrizeOdds(null))).toBe('AUTH_REQUIRED');
+    const analyst = await makeAdmin('ANALYST');
+    await prisma.rewardInventory.updateMany({ where: { definition: { code: 'VPS_88' } }, data: { remainingQuantity: 0 } });
+    const prizes = await listFinalPrizeOdds(analyst);
+    expect(prizes.find((p) => p.code === 'VPS_88')).toMatchObject({ initial: 2, remaining: 0, baseProbability: 0.005, currentProbability: 0 });
+    const common = prizes.find((p) => p.code === 'VPS_50_3M');
+    expect(common).toMatchObject({ initial: null, remaining: null, baseProbability: 0.237 });
+    expect(common?.currentProbability).toBeCloseTo(0.23825, 8);
   });
 
   it('ADMIN-02: sửa cấu hình khi ACTIVE → CONFIG_LOCKED, có audit; không có hàm sửa tồn kho/xác suất/cấp điểm', async () => {

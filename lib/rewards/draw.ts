@@ -67,7 +67,7 @@ export function drawFinal(defs: DrawCandidate[], opts: { accountHasFree: boolean
   throw new Error('unreachable: draw out of range');
 }
 
-/** Xác suất hiện tại của từng quà (để hiển thị minh bạch, cùng công thức với backend) */
+/** Xác suất hiện tại của từng quà, dùng trong báo cáo quản trị. */
 export function currentProbabilities(defs: DrawCandidate[], opts: { accountHasFree: boolean; total?: number }): Record<string, number> {
   const total = opts.total ?? 10_000;
   const out: Record<string, number> = {};

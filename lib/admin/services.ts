@@ -1,13 +1,15 @@
 import 'server-only';
 import { prisma, type Tx } from '@/lib/db';
-import { CONFIG_VERSION, FINAL_LIMITED_TOTAL, FINAL_REWARDS, POINTS, TOTAL_WEIGHT_BP } from '@/lib/campaign/definition';
+import { CONFIG_VERSION, POINTS } from '@/lib/campaign/definition';
+import { FINAL_LIMITED_TOTAL, FINAL_REWARDS, TOTAL_WEIGHT_BP } from '@/lib/campaign/final-rewards';
 import { getCampaign } from '@/lib/campaign/service';
 import { levelsCompletedFrom, runScore } from '@/lib/points/rules';
-import { validateWeights } from '@/lib/rewards/draw';
+import { currentProbabilities, validateWeights } from '@/lib/rewards/draw';
 import { SIGNALS, type SignalDef } from '@/lib/security/risk-rules';
 import { audit } from '@/lib/server/audit';
 import { AppError } from '@/lib/server/errors';
 import { lockParticipant, withTx } from '@/lib/server/tx';
+import { finalRewardInventory } from '@/lib/services/reward-defs';
 import { grantExtraRuns } from '@/lib/services/referrals';
 import { CAN_OPERATE, CAN_READ, assertRole, maskAccount, type AdminActor } from './rbac';
 import { requiresPortal } from '@/lib/rewards/portal';
@@ -16,6 +18,28 @@ import { getEnv } from '@/lib/env';
 
 /** Link đặt lại mật khẩu do admin cấp (hỗ trợ thủ công khi chưa có SMTP): hạn 24 giờ, dùng 1 lần */
 export const ADMIN_RESET_TTL_MS = 24 * 3600_000;
+
+export async function listFinalPrizeOdds(actor: AdminActor | null) {
+  assertRole(actor, CAN_READ);
+  const campaign = await getCampaign();
+  const rewards = await finalRewardInventory(campaign.id);
+  const candidates = rewards.map((reward) => ({
+    code: reward.code,
+    weightBp: reward.weightBp ?? 0,
+    limited: reward.quantity !== null,
+    isFree: reward.isFree,
+    inStock: reward.quantity === null || (reward.inventory?.remainingQuantity ?? 0) > 0,
+  }));
+  const probabilities = currentProbabilities(candidates, { accountHasFree: false, total: TOTAL_WEIGHT_BP });
+  return rewards.map((reward) => ({
+    code: reward.code,
+    name: reward.name,
+    initial: reward.inventory?.initialQuantity ?? reward.quantity,
+    remaining: reward.quantity === null ? null : (reward.inventory?.remainingQuantity ?? 0),
+    baseProbability: (reward.weightBp ?? 0) / TOTAL_WEIGHT_BP,
+    currentProbability: probabilities[reward.code] ?? 0,
+  }));
+}
 
 /**
  * Hỗ trợ "Quên mật khẩu" thủ công: nhân sự xác minh người yêu cầu NGOÀI hệ thống (qua kênh hỗ trợ) rồi tạo link.

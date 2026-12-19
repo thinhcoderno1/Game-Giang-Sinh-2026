@@ -3,7 +3,8 @@ import { prisma } from '@/lib/db';
 import { devToolsEnabled, getEnv } from '@/lib/env';
 import { bootstrapCampaign } from '@/lib/campaign/bootstrap';
 import { verificationGap } from '@/lib/auth/session';
-import { CONFIG_VERSION, LEVELS, POINTS, REFERRAL, TOTAL_WEIGHT_BP } from '@/lib/campaign/definition';
+import { CONFIG_VERSION, LEVELS, POINTS, REFERRAL } from '@/lib/campaign/definition';
+import { TOTAL_WEIGHT_BP } from '@/lib/campaign/final-rewards';
 import { getCampaign } from '@/lib/campaign/service';
 import type { User } from '@/lib/generated/prisma/client';
 import { randomToken } from '@/lib/security/crypto';
@@ -11,9 +12,9 @@ import { resetRateLimits } from '@/lib/security/rate-limit';
 import { AppError } from '@/lib/server/errors';
 import { audit } from '@/lib/server/audit';
 import { startChallenge, submitChallenge } from '@/lib/services/challenges';
-import { clearRewardDefCache } from '@/lib/services/reward-defs';
+import { clearRewardDefCache, finalRewardInventory } from '@/lib/services/reward-defs';
 import { recordReferralOnLogin, tryQualifyReferralForInvitee } from '@/lib/services/referrals';
-import { claimFinal, publicPrizeTable } from '@/lib/services/rewards';
+import { claimFinal } from '@/lib/services/rewards';
 import { startRun } from '@/lib/services/runs';
 
 /**
@@ -45,12 +46,12 @@ export async function setCampaignState(state: 'ACTIVE' | 'PAUSED'): Promise<void
   await devAudit('CAMPAIGN_STATE', { state });
 }
 
-export async function setInventory(code: string, remaining: number): Promise<void> {
+export async function setInventory(code: string, remaining: number | 'full'): Promise<void> {
   assertDevTools();
   const c = await getCampaign();
   const def = await prisma.rewardDefinition.findFirst({ where: { campaignId: c.id, configVersion: CONFIG_VERSION, code, quantity: { not: null } } });
   if (!def || def.quantity === null) throw new AppError('NOT_FOUND', 'Không có quà giới hạn này.');
-  const v = Math.max(0, Math.min(def.quantity, Math.trunc(remaining)));
+  const v = remaining === 'full' ? def.quantity : Math.max(0, Math.min(def.quantity, Math.trunc(remaining)));
   await prisma.rewardInventory.update({ where: { rewardDefinitionId: def.id }, data: { remainingQuantity: v } });
   await devAudit('INVENTORY', { code, remaining: v });
 }
@@ -125,22 +126,21 @@ export async function forcedClaim(user: User, runId: string, code: string, now: 
   assertDevTools();
   const c = await getCampaign();
   const hasFree = (await prisma.freeRewardClaim.count({ where: { campaignId: c.id, userId: user.id } })) > 0;
-  const table = await publicPrizeTable(c.id, hasFree);
+  const table = await finalRewardInventory(c.id);
   const target = table.find((t) => t.code === code);
   if (!target) throw new AppError('NOT_FOUND', 'Không có quà này.');
-  const free = (t: (typeof table)[number]) => t.code.startsWith('FREE_');
-  const limited = table.filter((t) => t.limited && !t.soldOut && !(hasFree && free(t)));
-  const commons = table.filter((t) => !t.limited);
+  const limited = table.filter((t) => t.quantity !== null && (t.inventory?.remainingQuantity ?? 0) > 0 && !(hasFree && t.isFree));
+  const commons = table.filter((t) => t.quantity === null);
   let r1: number;
   let r2 = 0;
-  if (target.limited) {
+  if (target.quantity !== null) {
     const idx = limited.findIndex((t) => t.code === code);
     if (idx < 0) throw new AppError('VALIDATION_FAILED', 'Quà này đã hết suất hoặc tài khoản đã có quà FREE.');
-    r1 = limited.slice(0, idx).reduce((s, t) => s + Math.round(t.baseProbability * TOTAL_WEIGHT_BP), 0);
+    r1 = limited.slice(0, idx).reduce((s, t) => s + (t.weightBp ?? 0), 0);
   } else {
     r1 = TOTAL_WEIGHT_BP - 1;
     const idx = commons.findIndex((t) => t.code === code);
-    r2 = commons.slice(0, idx).reduce((s, t) => s + Math.round(t.baseProbability * TOTAL_WEIGHT_BP), 0);
+    r2 = commons.slice(0, idx).reduce((s, t) => s + (t.weightBp ?? 0), 0);
   }
   let call = 0;
   const res = await claimFinal(user, runId, now, () => (call++ === 0 ? r1 : r2), session);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { randomInt } from 'node:crypto';
-import { FINAL_LIMITED_TOTAL, FINAL_REWARDS, MILESTONES, TOTAL_WEIGHT_BP, commonWeightBase, limitedWeightBase } from '@/lib/campaign/definition';
+import { MILESTONES } from '@/lib/campaign/definition';
+import { FINAL_LIMITED_TOTAL, FINAL_REWARDS, TOTAL_WEIGHT_BP, commonWeightBase, limitedWeightBase } from '@/lib/campaign/final-rewards';
 import { currentProbabilities, drawFinal, validateWeights, type DrawCandidate } from '@/lib/rewards/draw';
 
 const base = (): DrawCandidate[] =>

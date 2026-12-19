@@ -90,11 +90,8 @@ describe('Quà cuối', () => {
     const r = await claimFinal(u, runId, NOW, () => 0);
     expect(r.reward.tier).toBe('COMMON');
     const info = await treasureInfo(u, runId, NOW);
-    const sum = info.prizes.reduce((s, p) => s + p.currentProbability, 0);
-    expect(sum).toBeCloseTo(1, 8);
-    expect(info.prizes.filter((p) => p.limited).every((p) => p.currentProbability === 0 && p.soldOut)).toBe(true);
-    // Không lộ số lượng / tồn kho cho người chơi
-    expect(JSON.stringify(info.prizes)).not.toMatch(/quantity|remaining/);
+    expect(info.eligible).toBe(false);
+    expect(info.claimed).toEqual(r.reward);
   });
 
   it('PRIZE-06: tài khoản đã có FREE → lượt khác không thể nhận FREE thứ hai', async () => {
@@ -383,7 +380,7 @@ describe('Referral', () => {
     expect(statuses[2]).toBe('REVIEW');
   });
 
-  it('ANTI-FRAUD: tài khoản đang rà soát → quà mốc bị tạm giữ (REVIEW), kho quà cuối chưa mở; tỷ lệ quà không đổi', async () => {
+  it('ANTI-FRAUD: tài khoản đang rà soát → quà mốc bị tạm giữ (REVIEW), kho quà cuối chưa mở', async () => {
     const u = await makeUser();
     const c = await getCampaign();
     await ensureParticipant(c, u, NOW);
@@ -396,10 +393,7 @@ describe('Referral', () => {
     expect(await code(claimFinal(u, r.runId, NOW))).toBe('REVIEW_REQUIRED');
     const info = await treasureInfo(u, r.runId, NOW);
     expect(info.underReview).toBe(true);
-    const fresh = await makeUser();
-    const freshRun = await makeEligibleRunFixture(campaignId, fresh.id);
-    const freshInfo = await treasureInfo(fresh, freshRun, NOW);
-    expect(info.prizes.map((p) => p.baseProbability)).toEqual(freshInfo.prizes.map((p) => p.baseProbability));
+    expect(info.claimed).toBeNull();
   });
 });
 

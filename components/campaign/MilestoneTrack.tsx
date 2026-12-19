@@ -1,5 +1,5 @@
 import { Check, Crown, Gem, Gift, Lock, Medal, Trophy } from 'lucide-react';
-import { FINAL_REWARDS, POINTS } from '@/lib/campaign/definition';
+import { POINTS } from '@/lib/campaign/definition';
 import type { Dashboard } from '@/lib/services/dashboard';
 
 const ICON = { BRONZE: Medal, SILVER: Gift, GOLD: Trophy, DIAMOND: Gem, LEGENDARY: Crown } as const;
@@ -18,7 +18,7 @@ function PrizeLabel({ name }: { name: string }) {
  * Thanh điểm lượt 0 → 240 với các mốc. Mốc quà (30/90/150/180) nhận 1 lần / TÀI KHOẢN → "Đã nhận" kể cả ở lượt sau.
  * Mốc cuối (240 + 8/8 màn) mở kho quà của lượt hiện tại.
  */
-export function MilestoneTrack({ milestones, score, done, hasRun }: { milestones: Dashboard['milestones']; score: number; done: number; hasRun: boolean }) {
+export function MilestoneTrack({ milestones, score, done, hasRun, finalPrizeNames }: { milestones: Dashboard['milestones']; score: number; done: number; hasRun: boolean; finalPrizeNames: string[] }) {
   const max = POINTS.maxPerRun;
   const pct = Math.min(100, (score / max) * 100);
   return (
@@ -64,14 +64,13 @@ export function MilestoneTrack({ milestones, score, done, hasRun }: { milestones
               </span>
               {m.requiresAllLevels && (
                 <div className="g-ms-final">
-                  <span className="g-ms-teaser">Cơ hội trúng 1 trong các phần quà dưới đây:</span>
-                  {/* Danh sách quà cuối — KHÔNG hiển thị số lượng (quyết định 17/12/2026) */}
+                  <span className="g-ms-teaser">Quà có thể nhận khi mở kho</span>
                   <ul className="g-ms-prizes" aria-label="Các phần quà trong kho quà cuối">
-                    {FINAL_REWARDS.map((r) => (
-                      <li key={r.code}>
+                    {finalPrizeNames.map((name) => (
+                      <li key={name}>
                         <Gift size={12} aria-hidden />
                         <span>
-                          <PrizeLabel name={r.name} />
+                          <PrizeLabel name={name} />
                         </span>
                       </li>
                     ))}

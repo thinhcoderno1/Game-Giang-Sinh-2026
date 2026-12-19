@@ -145,6 +145,12 @@ test('Kho quà cuối: lượt đủ 240 điểm + 8 màn → mở → quà vào
   await noHorizontalOverflow(page);
   await page.getByRole('link', { name: /Mở kho quà cuối/ }).first().click();
   await page.waitForURL(/\/treasure$/);
+  await expect(page.getByText(/Bảng quà và xác suất|Số lượng có hạn|Không giới hạn/i)).toHaveCount(0);
+  await noHorizontalOverflow(page);
+  const treasurePath = new URL(page.url()).pathname.replace('/game/', '/api/runs/');
+  const treasure = await page.request.get(treasurePath);
+  expect(treasure.ok()).toBeTruthy();
+  expect((await treasure.json()).data).toEqual({ eligible: true, claimed: null, score: 240, challengesCompleted: 8, underReview: false });
   await page.getByRole('button', { name: /Mở kho quà/ }).click();
   // Giải tức thì 8 màn bằng dev tool → điểm rủi ro gameplay chạm ngưỡng → hệ thống hỏi CAPTCHA (mock ở dev).
   // Đây là hành vi đúng: chỉ hỏi xác minh, không loại người chơi, không đổi tỷ lệ quà.

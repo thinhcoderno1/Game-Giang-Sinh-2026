@@ -17,7 +17,7 @@ Quy ước response:
 |---|---|---|---|---|
 | GET | `/api/health` | Public | App + DB health (Coolify/Docker) | 503 khi DB lỗi |
 | GET | `/api/campaign/public` | Public | **V2:** CHỈ thời gian, trạng thái, 4 giải nổi bật. Không bảng quà/tồn kho/xác suất/dữ liệu cá nhân | — |
-| GET | `/api/campaign/prizes` | Đăng nhập | Bảng quà đầy đủ + tồn kho thật + xác suất (V2: chỉ sau đăng nhập) | AUTH_REQUIRED |
+| GET | `/api/campaign/prizes` | Đăng nhập | Danh mục quà cuối gồm mã, tên, hạng và điều kiện sử dụng. Tỷ lệ trúng và tồn kho được xem tại `/admin/rewards` | AUTH_REQUIRED |
 | GET | `/api/me` | Public | Trạng thái đăng nhập, tên hiển thị rút gọn | — |
 | GET | `/api/game/dashboard` | Đăng nhập | Lượt chơi, bản đồ 8×3 của lượt đang mở, mốc (đã nhận theo tài khoản), referral, số quà, trạng thái xác minh, đã xem hướng dẫn. **Không tiêu lượt** | AUTH_REQUIRED |
 | POST | `/api/me/onboarded` | Đã xác thực | Đánh dấu đã xem hướng dẫn cùng DATO (không tiêu lượt) | CSRF_FAILED |
@@ -28,7 +28,7 @@ Quy ước response:
 | POST | `/api/runs/:runId/levels/:level/:stage/progress` | Chủ lượt | Tự lưu `{ state, moves? }` hoặc chơi lại `{ reset: true }` (cùng puzzle, không tiêu lượt, không cấp điểm) | CHALLENGE_NOT_STARTED, INVALID_SUBMISSION |
 | POST | `/api/runs/:runId/levels/:level/:stage/submit` | Chủ lượt | Nộp `{ state, moves? }` — server kiểm tra bằng luật engine. Đúng → +10 (1 lần), mốc mới, `levelCompleted`, `next`. Chưa đúng → `solved:false` + `feedback` trung tính | INVALID_SUBMISSION, CAPTCHA_REQUIRED, CAMPAIGN_* |
 | GET / POST | `/api/captcha` | Đăng nhập | GET: nhà cung cấp CAPTCHA; POST `{ token }`: xác minh cho phiên (chỉ yêu cầu khi điểm rủi ro cao) | CAPTCHA_REQUIRED, RATE_LIMITED |
-| GET | `/api/runs/:runId/treasure` | Chủ lượt | Điều kiện (240 điểm + 24 minigame), trạng thái rà soát, bảng quà, tồn kho, xác suất. Không cấp quà | NOT_FOUND |
+| GET | `/api/runs/:runId/treasure` | Chủ lượt | Điểm, số màn hoàn thành, điều kiện mở kho (240 điểm và 8 màn), trạng thái rà soát và phần quà đã nhận | NOT_FOUND |
 | POST | `/api/runs/:runId/treasure/claim` | Chủ lượt, đã xác thực | Nhận quà cuối — server quyết định bằng CSPRNG; gọi lại trả đúng quà đã cấp | FINAL_NOT_ELIGIBLE, REVIEW_REQUIRED, CAMPAIGN_ENDED, CAMPAIGN_NOT_ACTIVE (cấu hình chưa duyệt) |
 | GET | `/api/rewards` | Đăng nhập | Kho quà của tôi (AVAILABLE / REDEEMING / REDEEMED / EXPIRED / REVIEW) | — |
 | POST | `/api/rewards/:id/redeem` | Chủ quà | Gửi yêu cầu sử dụng `{ orderRef?, note? }` vào hàng đợi admin | REWARD_EXPIRED, REWARD_NOT_REDEEMABLE, ORDER_NOT_ELIGIBLE (mã đơn đã dùng cho quà khác) |

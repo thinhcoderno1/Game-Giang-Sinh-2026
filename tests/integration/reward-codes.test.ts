@@ -206,14 +206,12 @@ describe('Mã riêng (giảm ≥60%)', () => {
   });
 });
 
-describe('Không hiển thị số lượng quà cho người chơi', () => {
-  it('Bảng quà trong kho báu không có số lượng/tồn kho', async () => {
+describe('Dữ liệu kho quà cuối dành cho người chơi', () => {
+  it('Chỉ trả tiến độ và trạng thái mở kho', async () => {
     const u = await makeUser();
     const runId = await makeEligibleRunFixture(campaignId, u.id);
     const info = await treasureInfo(u, runId, NOW);
-    expect(JSON.stringify(info)).not.toMatch(/quantity|remaining|"initial/i);
-    expect(info.prizes.find((p) => p.code === 'VPS_88')).toMatchObject({ limited: true, soldOut: false });
-    expect(info.prizes.find((p) => p.code === 'VPS_50_3M')).toMatchObject({ limited: false, soldOut: false });
+    expect(info).toEqual({ eligible: true, claimed: null, score: 240, challengesCompleted: 8, underReview: false });
   });
 });
 

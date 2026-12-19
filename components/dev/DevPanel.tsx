@@ -10,7 +10,7 @@ interface Props {
   clock: { fixedNow: string | null; offsetMs: string } | null;
   campaignState: string;
   loggedIn: boolean;
-  inventory: { code: string; name: string; quantity: number; remaining: number }[];
+  inventory: { code: string; name: string }[];
   finalCodes: { code: string; name: string }[];
   runs: { id: string; runNumber: number; status: string }[];
 }
@@ -92,9 +92,8 @@ export function DevPanel(p: Props) {
           {p.inventory.map((i) => (
             <li key={i.code} className="flex items-center gap-2">
               <span className="flex-1 truncate" title={i.name}>{i.name}</span>
-              <span className="tabular-nums text-mist">{i.remaining}/{i.quantity}</span>
               <button disabled={busy} className="btn btn-ghost !min-h-8 !px-2 text-xs" onClick={() => run({ action: 'inventory', code: i.code, remaining: 0 }, `${i.code} hết suất`)}>Hết</button>
-              <button disabled={busy} className="btn btn-ghost !min-h-8 !px-2 text-xs" onClick={() => run({ action: 'inventory', code: i.code, remaining: i.quantity }, `${i.code} đầy`)}>Đầy</button>
+              <button disabled={busy} className="btn btn-ghost !min-h-8 !px-2 text-xs" onClick={() => run({ action: 'inventory', code: i.code, remaining: 'full' }, `${i.code} đầy`)}>Đầy</button>
             </li>
           ))}
         </ul>

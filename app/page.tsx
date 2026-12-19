@@ -124,7 +124,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
                 <Gift size={23} aria-hidden /> Giải thưởng nổi bật
               </h2>
               <p className="pl-prizes-note">
-                Số lượng giới hạn, áp dụng điều kiện — <Link href="/rules#giai-thuong">xem thể lệ</Link>
+                <Link href="/rules#giai-thuong">Xem thể lệ và điều kiện nhận quà</Link>
               </p>
             </div>
             <ul className="pl-prize-list">

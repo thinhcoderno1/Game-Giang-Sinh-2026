@@ -4,7 +4,7 @@
  * v4 (17/12/2026): 8 màn × 1 minigame (30 điểm/màn) theo yêu cầu người quản lý — rút ngắn thời gian chơi; quà & mốc giữ nguyên.
  * v3 (17/12/2026): quà mốc + kho quà cuối mới theo yêu cầu người quản lý dự án (xem FINAL_REWARDS). Xử lý hết suất giữ như V1.
  * KHÔNG sửa các thông số này khi chưa có phê duyệt của InterData và cập nhật CONFIG_VERSION.
- * File này dùng chung client/server: không chứa bí mật.
+ * File này dùng chung client/server. Cấu hình tỷ lệ và số suất nằm trong final-rewards.ts.
  */
 
 /** v6 (19/12/2026): voucher có hiệu lực đến hết ngày 25/12/2026. */
@@ -86,9 +86,9 @@ export interface MilestoneDef extends RewardDef {
   requiresAllLevels: boolean;
 }
 
-const VPS_1Y = 'Áp dụng toàn bộ VPS phổ thông, chu kỳ từ 1 năm.';
-const CLOUD_1Y = 'Áp dụng toàn bộ Cloud Server phổ thông, chu kỳ từ 1 năm.';
-const VOUCHER_RULES = ' Không cộng dồn; mỗi đơn hàng dùng tối đa một quyền lợi sự kiện. Hạn dùng theo thể lệ.';
+export const VPS_1Y = 'Áp dụng toàn bộ VPS phổ thông, chu kỳ từ 1 năm.';
+export const CLOUD_1Y = 'Áp dụng toàn bộ Cloud Server phổ thông, chu kỳ từ 1 năm.';
+export const VOUCHER_RULES = ' Không cộng dồn; mỗi đơn hàng dùng tối đa một quyền lợi sự kiện. Hạn dùng theo thể lệ.';
 
 export const MILESTONES: MilestoneDef[] = [
   { key: 'BRONZE', label: 'Bronze', points: 30, code: 'MILESTONE_VPS_20', name: 'Voucher VPS giảm 20%', kind: 'VOUCHER', tier: 'COMMON', requiresAllLevels: false, codeMode: 'SHARED', conditions: VPS_1Y + VOUCHER_RULES },
@@ -97,41 +97,6 @@ export const MILESTONES: MilestoneDef[] = [
   { key: 'DIAMOND', label: 'Diamond', points: 180, code: 'MILESTONE_VPS_45', name: 'Voucher VPS giảm 45%', kind: 'VOUCHER', tier: 'COMMON', requiresAllLevels: false, codeMode: 'SHARED', conditions: VPS_1Y + VOUCHER_RULES },
   { key: 'LEGENDARY', label: 'Legendary', points: 240, code: 'FINAL_ACCESS', name: 'Mở khóa kho quà cuối', kind: 'ACCESS', tier: 'LEGENDARY', requiresAllLevels: true, codeMode: 'NONE', conditions: 'Cần 240 điểm và hoàn thành đủ 8 màn của lượt chơi. Mỗi lượt đủ điều kiện nhận 1 phần quà cuối.' },
 ];
-
-export interface FinalRewardDef extends RewardDef {
-  /** null = không giới hạn suất */
-  quantity: number | null;
-  weightBp: number;
-  isFree: boolean;
-}
-
-const FREE_CONDITION =
-  'Dịch vụ 3 tháng, không bắt buộc mua thêm để nhận. Tối đa 1 quà FREE mỗi tài khoản trong toàn sự kiện. Áp dụng voucher trên Portal InterData theo hướng dẫn trong email. Không tự động gia hạn có phí.';
-
-/**
- * Kho quà cuối v3 (17/12/2026). Số lượng theo yêu cầu người quản lý dự án — KHÔNG hiển thị số lượng cho người chơi.
- * Trọng số (tỷ lệ trúng) là ĐỀ XUẤT chờ InterData duyệt (OI-R-01): quà giới hạn tổng 5,2%;
- * 4 voucher "giảm 50% + …" không giới hạn chia đều 94,8% (tỷ lệ trúng cao).
- * Tổng weight 10000 bp. Quà giới hạn hết suất → phần xác suất đó chuyển sang 4 voucher không giới hạn (giữ cơ chế cũ).
- */
-export const FINAL_REWARDS: FinalRewardDef[] = [
-  { code: 'FREE_CLOUD_PLATINUM', name: 'Cloud Platinum 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 1, weightBp: 10, isFree: true, codeMode: 'UNIQUE', conditions: FREE_CONDITION },
-  { code: 'FREE_VPS_AMD', name: 'VPS AMD 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'UNIQUE', conditions: FREE_CONDITION },
-  { code: 'FREE_VPS_PLATINUM', name: 'VPS Platinum 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'UNIQUE', conditions: FREE_CONDITION },
-  { code: 'FREE_VPS_GOLD', name: 'VPS Gold 2-2-30 FREE 3 tháng', kind: 'FREE_SERVICE', tier: 'LEGENDARY', quantity: 2, weightBp: 20, isFree: true, codeMode: 'UNIQUE', conditions: FREE_CONDITION },
-  { code: 'VPS_88', name: 'Voucher VPS giảm 88%', kind: 'VOUCHER', tier: 'EPIC', quantity: 2, weightBp: 50, isFree: false, codeMode: 'UNIQUE', conditions: VPS_1Y + VOUCHER_RULES },
-  { code: 'VPS_70_1M', name: 'Voucher VPS giảm 70% + 1 tháng sử dụng', kind: 'VOUCHER', tier: 'RARE', quantity: 5, weightBp: 200, isFree: false, codeMode: 'UNIQUE', conditions: VPS_1Y + VOUCHER_RULES },
-  { code: 'CLOUD_60_1M', name: 'Voucher Cloud Server giảm 60% + 1 tháng sử dụng', kind: 'VOUCHER', tier: 'RARE', quantity: 5, weightBp: 200, isFree: false, codeMode: 'UNIQUE', conditions: CLOUD_1Y + VOUCHER_RULES },
-  { code: 'VPS_50_3M', name: 'Voucher VPS giảm 50% + 3 tháng sử dụng', kind: 'VOUCHER', tier: 'COMMON', quantity: null, weightBp: 2370, isFree: false, codeMode: 'SHARED', conditions: VPS_1Y + VOUCHER_RULES },
-  { code: 'CLOUD_50_3M', name: 'Voucher Cloud Server giảm 50% + 3 tháng sử dụng', kind: 'VOUCHER', tier: 'COMMON', quantity: null, weightBp: 2370, isFree: false, codeMode: 'SHARED', conditions: CLOUD_1Y + VOUCHER_RULES },
-  { code: 'VPS_50_SSD10', name: 'Voucher VPS giảm 50% + 10GB SSD', kind: 'VOUCHER', tier: 'COMMON', quantity: null, weightBp: 2370, isFree: false, codeMode: 'SHARED', conditions: VPS_1Y + VOUCHER_RULES },
-  { code: 'CLOUD_50_SSD10', name: 'Voucher Cloud Server giảm 50% + 10GB SSD', kind: 'VOUCHER', tier: 'COMMON', quantity: null, weightBp: 2370, isFree: false, codeMode: 'SHARED', conditions: CLOUD_1Y + VOUCHER_RULES },
-];
-
-/** Tổng số suất quà giới hạn (v3: 19). Dùng để kiểm tra cấu hình khi Admin phê duyệt. */
-export const FINAL_LIMITED_TOTAL = FINAL_REWARDS.reduce((s, f) => s + (f.quantity ?? 0), 0);
-
-export const TOTAL_WEIGHT_BP = 10_000;
 
 /**
  * Bậc độ khó THẬT (nội bộ) và nhãn HIỂN THỊ cho khách (quyết định 17/12/2026 — tạo cảm giác "chinh phục được"):
@@ -248,21 +213,6 @@ export const TIER_LABEL: Record<Tier, string> = {
   RARE: 'Rare',
   COMMON: 'Common',
 };
-
-export function limitedWeightBase(defs: FinalRewardDef[] = FINAL_REWARDS): number {
-  return defs.filter((d) => d.quantity !== null).reduce((s, d) => s + d.weightBp, 0);
-}
-
-export function commonWeightBase(defs: FinalRewardDef[] = FINAL_REWARDS): number {
-  return defs.filter((d) => d.quantity === null).reduce((s, d) => s + d.weightBp, 0);
-}
-
-export function findRewardDef(code: string): RewardDef | undefined {
-  return (
-    FINAL_REWARDS.find((r) => r.code === code) ??
-    MILESTONES.find((r) => r.code === code)
-  );
-}
 
 /**
  * 4 giải nổi bật hiển thị trên trang giới thiệu công khai (V2 §6) — đúng tên trong yêu cầu V2,

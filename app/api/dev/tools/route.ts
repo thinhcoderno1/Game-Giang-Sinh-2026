@@ -9,7 +9,7 @@ import { readJson, uuid } from '@/lib/server/validation';
 const body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('clock'), fixedNow: z.string().max(40).nullable().optional(), offsetMs: z.number().int().min(-1e10).max(1e10).optional() }).strict(),
   z.object({ action: z.literal('campaignState'), state: z.enum(['ACTIVE', 'PAUSED']) }).strict(),
-  z.object({ action: z.literal('inventory'), code: z.string().max(40), remaining: z.number().int().min(0).max(1000) }).strict(),
+  z.object({ action: z.literal('inventory'), code: z.string().max(40), remaining: z.union([z.number().int().min(0).max(1000), z.literal('full')]) }).strict(),
   z.object({ action: z.literal('referrals'), count: z.number().int().min(1).max(30), completeLevel1: z.boolean() }).strict(),
   z.object({ action: z.literal('eligibleRun') }).strict(),
   z.object({ action: z.literal('skipTo'), level: z.number().int().min(1).max(8), stage: z.number().int().min(1).max(3) }).strict(),

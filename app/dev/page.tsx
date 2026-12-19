@@ -19,7 +19,11 @@ export default async function DevPage() {
   const env = getEnv();
   if (!devToolsEnabled() || (env.APP_ENV !== 'development' && env.APP_ENV !== 'test')) notFound();
   const [user, campaign, now, clock] = await Promise.all([getSessionUser(), getCampaign(), getNow(), prisma.devClock.findUnique({ where: { id: 1 } })]);
-  const defs = await prisma.rewardDefinition.findMany({ where: { campaignId: campaign.id, configVersion: CONFIG_VERSION, sourceType: 'FINAL' }, orderBy: { sortOrder: 'asc' }, include: { inventory: true } });
+  const defs = await prisma.rewardDefinition.findMany({
+    where: { campaignId: campaign.id, configVersion: CONFIG_VERSION, sourceType: 'FINAL' },
+    orderBy: { sortOrder: 'asc' },
+    select: { code: true, name: true, quantity: true },
+  });
   const mails = await prisma.devMail.findMany({
     where: { OR: [{ subject: { not: REWARD_VOUCHER_MAIL_SUBJECT } }, { to: user?.email ?? '' }] },
     orderBy: { createdAt: 'desc' },
@@ -38,7 +42,7 @@ export default async function DevPage() {
         clock={clock ? { fixedNow: clock.fixedNow?.toISOString() ?? null, offsetMs: clock.offsetMs.toString() } : null}
         campaignState={campaign.state}
         loggedIn={!!user}
-        inventory={defs.filter((d) => d.quantity !== null).map((d) => ({ code: d.code, name: d.name, quantity: d.quantity!, remaining: d.inventory?.remainingQuantity ?? 0 }))}
+        inventory={defs.filter((d) => d.quantity !== null).map((d) => ({ code: d.code, name: d.name }))}
         finalCodes={defs.map((d) => ({ code: d.code, name: d.name }))}
         runs={runs}
       />

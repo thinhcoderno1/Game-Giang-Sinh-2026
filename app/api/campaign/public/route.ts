@@ -8,8 +8,6 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Thông tin CÔNG KHAI tối thiểu cho trang giới thiệu (V2 §6): thời gian, trạng thái và 4 giải nổi bật.
- * KHÔNG trả bảng quà đầy đủ, tồn kho, xác suất, bản đồ hay bất kỳ dữ liệu cá nhân nào —
- * các dữ liệu đó chỉ có qua API yêu cầu đăng nhập (/api/campaign/prizes, /api/game/dashboard…).
  */
 export async function GET() {
   try {

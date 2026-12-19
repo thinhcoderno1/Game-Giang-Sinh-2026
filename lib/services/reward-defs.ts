@@ -22,6 +22,14 @@ export async function rewardDef(db: Tx | typeof prisma, campaignId: string, code
   return d;
 }
 
+export function finalRewardInventory(campaignId: string) {
+  return prisma.rewardDefinition.findMany({
+    where: { campaignId, configVersion: CONFIG_VERSION, sourceType: 'FINAL' },
+    orderBy: { sortOrder: 'asc' },
+    include: { inventory: { select: { initialQuantity: true, remainingQuantity: true } } },
+  });
+}
+
 export function clearRewardDefCache(): void {
   cache.clear();
 }

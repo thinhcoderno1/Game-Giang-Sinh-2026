@@ -1,14 +1,17 @@
+import { redirect } from 'next/navigation';
 import { getAdmin } from '@/lib/admin/auth';
 import { getCampaign } from '@/lib/campaign/service';
-import { CONFIG_VERSION, FINAL_REWARDS, MILESTONES, POINTS } from '@/lib/campaign/definition';
+import { CONFIG_VERSION, MILESTONES, POINTS } from '@/lib/campaign/definition';
+import { FINAL_REWARDS } from '@/lib/campaign/final-rewards';
 import { formatExpiryVi } from '@/lib/campaign/time';
 import { ActionForm, type Field } from '../../_components/ActionForm';
 import { PageTitle, StateChip, Table, fmtDate } from '../../_components/ui';
 
 export default async function CampaignPage() {
   const admin = await getAdmin();
+  if (!admin) redirect('/admin/login');
   const c = await getCampaign();
-  const owner = admin?.role === 'OWNER';
+  const owner = admin.role === 'OWNER';
   const reason: Field = { name: 'reason', label: 'Lý do (bắt buộc)', type: 'textarea', required: true };
   return (
     <div className="space-y-6">

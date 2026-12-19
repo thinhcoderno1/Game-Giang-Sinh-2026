@@ -6,7 +6,8 @@
  * Không import 'server-only' để script/test dùng được.
  */
 import type { PrismaClient } from '@/lib/generated/prisma/client';
-import { CAMPAIGN, CONFIG_VERSION, FINAL_REWARDS, MILESTONES } from './definition';
+import { CAMPAIGN, CONFIG_VERSION, MILESTONES } from './definition';
+import { FINAL_REWARDS } from './final-rewards';
 
 export async function bootstrapCampaign(db: PrismaClient, slug: string = CAMPAIGN.slug): Promise<{ campaignId: string; created: boolean }> {
   let campaign = await db.campaign.findUnique({ where: { slug } });

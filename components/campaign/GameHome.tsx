@@ -35,7 +35,7 @@ const RUN_STATUS_VI: Record<string, string> = {
   ACTIVE: 'Đang chơi',
 };
 
-export function GameHome({ d }: { d: Dashboard }) {
+export function GameHome({ d, finalPrizeNames }: { d: Dashboard; finalPrizeNames: string[] }) {
   const [onboarded, setOnboarded] = useState(d.user.onboarded);
   const [openLevel, setOpenLevel] = useState<number | null>(null);
   const run = d.currentRun;
@@ -176,7 +176,7 @@ export function GameHome({ d }: { d: Dashboard }) {
               Điểm lượt {run ? `#${run.runNumber}` : ''}
             </h2>
             <div className="mt-2">
-              <MilestoneTrack milestones={d.milestones} score={run?.score ?? 0} done={run?.challengesCompleted ?? 0} hasRun={!!run} />
+              <MilestoneTrack milestones={d.milestones} score={run?.score ?? 0} done={run?.challengesCompleted ?? 0} hasRun={!!run} finalPrizeNames={finalPrizeNames} />
             </div>
           </section>
 
@@ -191,7 +191,7 @@ export function GameHome({ d }: { d: Dashboard }) {
                 </h2>
                 <p className="text-xs text-quest-muted">
                   {run?.finalEligible
-                    ? 'Đã mở khóa cho lượt này — mỗi lượt đủ điều kiện nhận 1 phần quà.'
+                    ? 'Đã mở khóa cho lượt này.'
                     : `Cần ${POINTS.finalThreshold} điểm và đủ ${POINTS.totalChallenges}/${POINTS.totalChallenges} màn trong cùng một lượt.`}
                 </p>
               </div>
@@ -266,7 +266,7 @@ export function GameHome({ d }: { d: Dashboard }) {
               </li>
               <li>Không giới hạn thời gian, chơi lại màn không tốn lượt, tiến độ tự lưu.</li>
               <li>
-                Đủ {POINTS.finalThreshold} điểm và {POINTS.totalChallenges}/{POINTS.totalChallenges} màn → mở kho quà cuối (1 phần quà/lượt).
+                Đủ {POINTS.finalThreshold} điểm và {POINTS.totalChallenges}/{POINTS.totalChallenges} màn → mở kho quà cuối.
               </li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">

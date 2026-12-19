@@ -25,9 +25,26 @@ test.describe('Bảo mật API', () => {
     }
     const body = JSON.parse(raw) as { data: { highlights: { name: string }[] } };
     expect(body.data.highlights.map((h) => h.name)).toEqual(['Cloud Platinum 2 vCPU - 2GB RAM - 30GB SSD FREE', 'VPS AMD 2 vCPU - 2GB RAM - 30GB SSD FREE', 'VPS Platinum 2 vCPU - 2GB RAM - 30GB SSD FREE', 'Voucher -88% / 70% / 60%']);
-    const html = await (await request.get('/')).text();
-    for (const leak of ['remainingQuantity', 'currentProbability', 'Voucher VPS giảm 68%', 'điểm danh', 'Giảm thêm']) {
-      expect(html, leak).not.toContain(leak);
+    for (const path of ['/', '/rules']) {
+      const html = await (await request.get(path)).text();
+      for (const leak of ['remainingQuantity', 'currentProbability', 'Số lượng giới hạn', 'tỷ lệ trúng thưởng', 'Voucher VPS giảm 68%', 'điểm danh', 'Giảm thêm']) {
+        expect(html, `${path}: ${leak}`).not.toContain(leak);
+      }
+    }
+  });
+
+  test('Quyền xem quà của người chơi và admin tách biệt', async ({ page }) => {
+    await mockLoginNew(page, `Sec Prize ${Date.now() % 100000}`);
+    const catalog = await page.request.get('/api/campaign/prizes');
+    expect(catalog.ok()).toBeTruthy();
+    const { data } = await catalog.json();
+    expect(data.prizes.length).toBeGreaterThan(0);
+    for (const prize of data.prizes) expect(Object.keys(prize).sort()).toEqual(['code', 'conditions', 'name', 'tier']);
+    expect((await page.request.get('/api/admin/rewards')).status()).toBe(401);
+    for (const path of ['/admin/campaign', '/admin/rewards']) {
+      const response = await page.request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(307);
+      expect(response.headers().location).toContain('/admin/login');
     }
   });
 

@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Dato } from '@/components/brand/Dato';
 import { PublicShell, supportUrl } from '@/components/campaign/PublicShell';
-import { CAMPAIGN, CONFIG_VERSION, FINAL_REWARDS, LEVELS, MILESTONES, MILESTONE_SCOPE, POINTS, REFERRAL, RULES_VERSION } from '@/lib/campaign/definition';
+import { CAMPAIGN, CONFIG_VERSION, LEVELS, MILESTONES, MILESTONE_SCOPE, POINTS, REFERRAL, RULES_VERSION } from '@/lib/campaign/definition';
+import { FINAL_REWARDS } from '@/lib/campaign/final-rewards';
 import { getCampaign } from '@/lib/campaign/service';
 import { formatDateTimeVi, formatExpiryVi, formatLocalDateVi, toLocalDate } from '@/lib/campaign/time';
 import { getEnv } from '@/lib/env';
@@ -230,7 +231,6 @@ export default async function RulesPage() {
             <ul>
               <li>Hệ thống ghi nhận các tín hiệu kỹ thuật để phát hiện hành vi bất thường (xem <Link href="/privacy">Quyền riêng tư</Link>). Tài khoản có dấu hiệu nghi vấn sẽ được <b>rà soát thủ công</b> trước khi lượt mời được tính hoặc quà được cấp.</li>
               <li>Người chơi <b>không bị loại chỉ vì</b> dùng chung địa chỉ IP (ví dụ cùng công ty, cùng mạng gia đình) hay hoàn thành nhanh.</li>
-              <li>Việc rà soát <b>không bao giờ thay đổi tỷ lệ trúng thưởng</b>; tỷ lệ là như nhau với mọi lượt đủ điều kiện.</li>
               <li>Dùng công cụ tự động, khai thác lỗi hoặc tạo tài khoản ảo có thể dẫn tới việc không tính lượt mời, tạm khóa tham gia hoặc thu hồi quyền lợi chưa sử dụng, sau khi InterData xác minh.</li>
             </ul>
           </section>
