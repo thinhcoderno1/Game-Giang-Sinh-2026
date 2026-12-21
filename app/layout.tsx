@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
+import { headers } from 'next/headers';
 import './globals.css';
 import './styles/public.css';
 import './styles/game.css';
@@ -41,9 +42,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { themeColor: '#f7faff', width: 'device-width', initialScale: 1 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+const GOOGLE_TAG_SRC = 'https://www.googletagmanager.com/gtm.js?id=GTM-W5ST9ZZQ';
+const GOOGLE_TAG_INIT = `
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+`;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+
   return (
     <html lang="vi" className={`${font.variable} ${mono.variable}`}>
+      <head>
+        <script async src={GOOGLE_TAG_SRC} nonce={nonce} />
+        <script id="google-tag-init" nonce={nonce} dangerouslySetInnerHTML={{ __html: GOOGLE_TAG_INIT }} />
+      </head>
       <body className="antialiased">
         <BackgroundMusic />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-gold-400 focus:px-3 focus:py-2 focus:text-night-900">
