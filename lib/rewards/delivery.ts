@@ -7,6 +7,10 @@ const VOUCHER_CONDITION_LABELS = new Map([
   ['Không cộng dồn.', 'Không cộng dồn / áp dụng chung với các ưu đãi khác.'],
 ]);
 
+export function voucherBonus(name: string): string | undefined {
+  return name.match(/\+\s*(\d+ tháng sử dụng|\d+\s*GB SSD)$/u)?.[1];
+}
+
 export function voucherConditionItems({ name, conditions }: { name: string; conditions: string }): string[] {
   const items = conditions
     .split(/(?<=[.!?])\s+(?=\p{Lu})|;\s*|,\s+(?=chu kỳ\s)|\r?\n/u)
@@ -16,7 +20,7 @@ export function voucherConditionItems({ name, conditions }: { name: string; cond
     .map((condition) => /[.!?…]$/.test(condition) ? condition : `${condition}.`)
     .map((condition) => VOUCHER_CONDITION_LABELS.get(condition) ?? condition);
 
-  const bonus = name.match(/\+\s*(\d+ tháng sử dụng|\d+\s*GB SSD)$/u)?.[1];
+  const bonus = voucherBonus(name);
   if (!bonus) return items;
 
   const contact = `Vui lòng liên hệ Phòng Kinh doanh để nhận thêm ${bonus}.`;

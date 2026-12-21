@@ -3,7 +3,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import { formatExpiryVi } from '@/lib/campaign/time';
 import { prisma } from '@/lib/db';
 import { getEnv } from '@/lib/env';
-import { voucherConditionItems } from '@/lib/rewards/delivery';
+import { voucherBonus, voucherConditionItems } from '@/lib/rewards/delivery';
 
 /**
  * Gửi email giao dịch (xác thực email, đặt lại mật khẩu, nhận voucher).
@@ -57,11 +57,11 @@ type EmailAction = { label: string; url: string };
 
 function emailButton(action: EmailAction, secondary = false): string {
   const colors = secondary ? 'background:#eef3ff;color:#031677' : 'background:#0043ec;color:#ffffff';
-  return `<p style="margin:0 0 20px"><a href="${esc(action.url)}" style="display:inline-block;${colors};text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">${esc(action.label)}</a></p>`;
+  return `<a href="${esc(action.url)}" style="display:inline-block;vertical-align:top;margin:0 4px 8px 0;${colors};text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">${esc(action.label)}</a>`;
 }
 
 /** Khung thư đơn giản, tương thích client email (inline style, màu InterData: #031677 / #0043ec) */
-function layout(title: string, intro: string, cta: EmailAction, outro: string | null, voucher?: { code: string; instructions: string; conditions: string[]; plans?: EmailAction }): string {
+function layout(title: string, intro: string, cta: EmailAction | null, outro: string | null, voucher?: { code: string; instructions: string; conditions: string[]; contact?: EmailAction; plans?: EmailAction }): string {
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#eef3ff;font-family:Arial,Helvetica,sans-serif;color:#031677">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden">
@@ -74,10 +74,13 @@ ${voucher ? `<p style="margin:0 0 12px;padding:12px;background:#eef3ff">Mã vouc
 ${voucher?.conditions.length ? `<ul aria-label="Điều kiện sử dụng" style="margin:0 0 20px;padding-left:24px;line-height:1.5;color:#33415c">
 ${voucher.conditions.map((condition) => `<li style="margin:0 0 4px">${esc(condition)}</li>`).join('\n')}
 </ul>` : ''}
-${voucher?.plans ? emailButton(voucher.plans) : ''}
-${emailButton(cta, !!voucher?.plans)}
+${voucher?.plans || voucher?.contact ? `<p style="margin:0 0 12px;${voucher.plans && voucher.contact ? 'font-size:15px;text-transform:uppercase;' : ''}">
+${voucher.plans ? emailButton(voucher.plans) : ''}
+${voucher.contact ? emailButton(voucher.contact, !!voucher.plans) : ''}
+</p>` : ''}
+${cta ? `<p style="margin:0 0 12px">${emailButton(cta)}</p>` : ''}
 ${outro ? `<p style="margin:0 0 8px;font-size:13px;color:#5b6785;line-height:1.6">${esc(outro)}</p>` : ''}
-${voucher ? '' : `<p style="margin:0;font-size:12px;color:#5b6785;word-break:break-all">${esc(cta.url)}</p>`}
+${cta ? `<p style="margin:0;font-size:12px;color:#5b6785;word-break:break-all">${esc(cta.url)}</p>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -105,6 +108,8 @@ export function resetMail(to: string, name: string, url: string): Mail {
 
 export const REWARD_VOUCHER_MAIL_SUBJECT = 'Voucher DATO Christmas Quest 2026';
 
+const INTERDATA_CONTACT: EmailAction = { label: 'LIÊN HỆ INTERDATA', url: 'https://m.me/interdata.com.vn' };
+
 const SERVICE_PLANS = {
   VPS: { label: 'Xem các gói VPS', url: 'https://interdata.vn/thue-vps/' },
   CLOUD: { label: 'Xem các gói Cloud Server', url: 'https://interdata.vn/cloud-server/' },
@@ -115,14 +120,15 @@ export function rewardVoucherMail(to: string, reward: { code: string; name: stri
   const instructions = 'Nhập mã khi đặt hàng hoặc gia hạn gói đủ điều kiện trên Portal InterData.';
   const conditions = voucherConditionItems(reward);
   const conditionsText = conditions.length ? `\n\n${conditions.map((condition) => `- ${condition}`).join('\n')}` : '';
+  const contact = voucherBonus(reward.name) ? INTERDATA_CONTACT : undefined;
+  const contactText = contact ? `\n\n${contact.label}: ${contact.url}` : '';
   const [service] = reward.code.replace(/^(?:FREE|MILESTONE)_/, '').split('_', 1);
   const plans = service === 'VPS' || service === 'CLOUD' ? SERVICE_PLANS[service] : undefined;
   const plansText = plans ? `\n\n${plans.label}: ${plans.url}` : '';
-  const url = new URL('/rewards', getEnv().APP_BASE_URL).href;
   return {
     to,
     subject: REWARD_VOUCHER_MAIL_SUBJECT,
-    text: `${intro}\n\nMã voucher: ${code}\n\n${instructions}${conditionsText}${plansText}\n\nKho quà của tôi: ${url}`,
-    html: layout(REWARD_VOUCHER_MAIL_SUBJECT, intro, { label: 'Xem Kho quà của tôi', url }, null, { code, instructions, conditions, plans }),
+    text: `${intro}\n\nMã voucher: ${code}\n\n${instructions}${conditionsText}${plansText}${contactText}`,
+    html: layout(REWARD_VOUCHER_MAIL_SUBJECT, intro, null, null, { code, instructions, conditions, contact, plans }),
   };
 }

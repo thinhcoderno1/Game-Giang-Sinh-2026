@@ -242,11 +242,19 @@ describe('Gửi voucher khi người chơi nhận quà', () => {
       expect(text).toContain(conditions.map((condition) => `- ${condition}`).join('\n'));
       expect(html).toContain(`href="${url}"`);
       expect(html).toContain(`>${label}</a>`);
-      expect(html).toContain('Xem Kho quà của tôi</a>');
+      expect(html).not.toContain('Xem Kho quà của tôi');
+      const messengerUrl = 'https://m.me/interdata.com.vn';
+      if (rewardCode === 'CLOUD_60_1M') {
+        expect(html.match(/<a href="([^"]+)"[^>]*>LIÊN HỆ INTERDATA<\/a>/)?.[1]).toBe(messengerUrl);
+        expect(html.indexOf(`href="${url}"`)).toBeLessThan(html.indexOf(`href="${messengerUrl}"`));
+        expect(text).toContain(`LIÊN HỆ INTERDATA: ${messengerUrl}`);
+      } else {
+        expect(html).not.toContain(messengerUrl);
+        expect(text).not.toContain(messengerUrl);
+      }
       const rewardsUrl = new URL('/rewards', getEnv().APP_BASE_URL).href;
-      expect(html).toContain(`href="${rewardsUrl}"`);
-      expect(html).not.toContain(`>${rewardsUrl}</p>`);
-      expect(text).toContain(`Kho quà của tôi: ${rewardsUrl}`);
+      expect(html).not.toContain(rewardsUrl);
+      expect(text).not.toContain(rewardsUrl);
       expect(html).not.toContain('Quảng cáo / Spam / Thư rác');
       expect(text).toContain(`${label}: ${url}`);
       expect(html).not.toContain(otherUrl);
