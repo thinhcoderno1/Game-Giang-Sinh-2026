@@ -6,7 +6,7 @@ import { Crown, Gem, Gift, Sparkles } from 'lucide-react';
 import { formatDateTimeVi, formatExpiryVi } from '@/lib/campaign/time';
 import { api } from '@/lib/client/api';
 import { useToast } from '@/components/ui/Toast';
-import { VOUCHER_INBOX_HINT, voucherConditionItems } from '@/lib/rewards/delivery';
+import { voucherConditionItems } from '@/lib/rewards/delivery';
 import type { PublicReward } from '@/lib/services/rewards';
 import { verifyHref } from './VerifyNotice';
 
@@ -120,10 +120,9 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: P
                 </ul>
                 <p className="mt-2 text-xs text-quest-muted">Nhận lúc {formatDateTimeVi(new Date(r.grantedAt))}</p>
                 {r.voucherDelivery === 'SENT' && (
-                  <div className="mt-3 rounded-lg bg-quest-canvas p-2 text-sm" role="status">
-                    <p className="font-semibold">Đã gửi voucher đến email đăng ký.</p>
-                    <p className="mt-1 text-quest-muted">{VOUCHER_INBOX_HINT}</p>
-                  </div>
+                  <p className="mt-3 rounded-lg border border-pine-400/40 bg-pine-300/25 p-2 text-sm font-semibold text-pine-600" role="status">
+                    Đã gửi voucher đến email đăng ký. Vui lòng kiểm tra hộp thư (cả mục Quảng cáo / Spam / Thư rác).
+                  </p>
                 )}
                 {r.voucherDelivery === 'PENDING' && r.status === 'AVAILABLE' && (
                   <p className="mt-3 rounded-lg bg-quest-canvas p-2 text-sm text-quest-amber">InterData đang chuẩn bị mã voucher. Hãy quay lại Kho quà để nhận khi mã đã sẵn sàng.</p>

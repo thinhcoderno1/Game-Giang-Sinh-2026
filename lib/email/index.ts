@@ -3,7 +3,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import { formatExpiryVi } from '@/lib/campaign/time';
 import { prisma } from '@/lib/db';
 import { getEnv } from '@/lib/env';
-import { VOUCHER_INBOX_HINT, voucherConditionItems } from '@/lib/rewards/delivery';
+import { voucherConditionItems } from '@/lib/rewards/delivery';
 
 /**
  * Gửi email giao dịch (xác thực email, đặt lại mật khẩu, nhận voucher).
@@ -61,7 +61,7 @@ function emailButton(action: EmailAction, secondary = false): string {
 }
 
 /** Khung thư đơn giản, tương thích client email (inline style, màu InterData: #031677 / #0043ec) */
-function layout(title: string, intro: string, cta: EmailAction, outro: string, voucher?: { code: string; instructions: string; conditions: string[]; plans?: EmailAction }): string {
+function layout(title: string, intro: string, cta: EmailAction, outro: string | null, voucher?: { code: string; instructions: string; conditions: string[]; plans?: EmailAction }): string {
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#eef3ff;font-family:Arial,Helvetica,sans-serif;color:#031677">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden">
@@ -76,8 +76,8 @@ ${voucher.conditions.map((condition) => `<li style="margin:0 0 4px">${esc(condit
 </ul>` : ''}
 ${voucher?.plans ? emailButton(voucher.plans) : ''}
 ${emailButton(cta, !!voucher?.plans)}
-<p style="margin:0 0 8px;font-size:13px;color:#5b6785;line-height:1.6">${esc(outro)}</p>
-<p style="margin:0;font-size:12px;color:#5b6785;word-break:break-all">${esc(cta.url)}</p>
+${outro ? `<p style="margin:0 0 8px;font-size:13px;color:#5b6785;line-height:1.6">${esc(outro)}</p>` : ''}
+${voucher ? '' : `<p style="margin:0;font-size:12px;color:#5b6785;word-break:break-all">${esc(cta.url)}</p>`}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -122,7 +122,7 @@ export function rewardVoucherMail(to: string, reward: { code: string; name: stri
   return {
     to,
     subject: REWARD_VOUCHER_MAIL_SUBJECT,
-    text: `${intro}\n\nMã voucher: ${code}\n\n${instructions}${conditionsText}${plansText}\n\n${VOUCHER_INBOX_HINT}\n\nKho quà của tôi: ${url}`,
-    html: layout(REWARD_VOUCHER_MAIL_SUBJECT, intro, { label: 'Xem Kho quà của tôi', url }, VOUCHER_INBOX_HINT, { code, instructions, conditions, plans }),
+    text: `${intro}\n\nMã voucher: ${code}\n\n${instructions}${conditionsText}${plansText}\n\nKho quà của tôi: ${url}`,
+    html: layout(REWARD_VOUCHER_MAIL_SUBJECT, intro, { label: 'Xem Kho quà của tôi', url }, null, { code, instructions, conditions, plans }),
   };
 }

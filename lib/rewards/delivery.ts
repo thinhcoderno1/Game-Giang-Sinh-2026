@@ -1,7 +1,5 @@
 export type VoucherDelivery = 'PENDING' | 'READY' | 'SENT';
 
-export const VOUCHER_INBOX_HINT = 'Nếu không thấy email trong Hộp thư đến, hãy kiểm tra mục Quảng cáo / Spam / Thư rác.';
-
 const VOUCHER_CONDITION_LABELS = new Map([
   ['Áp dụng toàn bộ VPS phổ thông.', 'Áp dụng cho các dịch vụ VPS phổ thông nguyên giá.'],
   ['Áp dụng toàn bộ Cloud Server phổ thông.', 'Áp dụng cho các dịch vụ Cloud Server phổ thông nguyên giá.'],

@@ -5,6 +5,7 @@ import type { AdminActor, AdminRole } from '@/lib/admin/rbac';
 import { claimFinal, listRewards, requestRedemption, treasureInfo } from '@/lib/services/rewards';
 import { emailRewardVoucher } from '@/lib/services/reward-email';
 import { startRun } from '@/lib/services/runs';
+import { getEnv } from '@/lib/env';
 import { completeChallenges, makeEligibleRunFixture, makeUser, resetDb, setupCampaign, vn } from './helpers';
 
 /**
@@ -61,7 +62,7 @@ describe('Mã chung (giảm ≤50%)', () => {
     expect(mails.map(({ to }) => to).sort()).toEqual([a.email, b.email].sort());
     for (const { text } of mails) {
       expect(text).toContain('Mã voucher: NOEL50VPS3M');
-      expect(text).toContain('Quảng cáo / Spam / Thư rác');
+      expect(text).not.toContain('Quảng cáo / Spam / Thư rác');
       expect(text).not.toMatch(/mã (chung|riêng)/i);
     }
     expect((await listRewards(a, NOW))[0]).toMatchObject({ voucherDelivery: 'SENT', status: 'AVAILABLE' });
@@ -242,6 +243,11 @@ describe('Gửi voucher khi người chơi nhận quà', () => {
       expect(html).toContain(`href="${url}"`);
       expect(html).toContain(`>${label}</a>`);
       expect(html).toContain('Xem Kho quà của tôi</a>');
+      const rewardsUrl = new URL('/rewards', getEnv().APP_BASE_URL).href;
+      expect(html).toContain(`href="${rewardsUrl}"`);
+      expect(html).not.toContain(`>${rewardsUrl}</p>`);
+      expect(text).toContain(`Kho quà của tôi: ${rewardsUrl}`);
+      expect(html).not.toContain('Quảng cáo / Spam / Thư rác');
       expect(text).toContain(`${label}: ${url}`);
       expect(html).not.toContain(otherUrl);
       expect(text).not.toContain(otherUrl);
