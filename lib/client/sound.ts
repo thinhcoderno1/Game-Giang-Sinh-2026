@@ -143,6 +143,17 @@ let sfxBus: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 let focused = false;
 const lastPlayed = new Map<Sfx, number>();
+const musicListeners = new Set<() => void>();
+
+export function subscribeMusicStatus(listener: () => void): () => void {
+  musicListeners.add(listener);
+  return () => { musicListeners.delete(listener); };
+}
+
+export function getMusicStatus(): 'unavailable' | 'waiting' | 'playing' {
+  if (!ctx || ctx.state === 'closed') return 'unavailable';
+  return ctx.state === 'running' && player ? 'playing' : 'waiting';
+}
 
 function ensureCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -169,6 +180,12 @@ function ensureCtx(): AudioContext | null {
     sfxBus.gain.value = volumeToGain(getPrefsSnapshot().sfxVolume);
     sfxBus.connect(master);
     noiseBuf = makeNoise(ctx);
+    const c = ctx;
+    c.addEventListener('statechange', () => {
+      if (!document.hidden) startMusic(c);
+      musicListeners.forEach((listener) => listener());
+    });
+    musicListeners.forEach((listener) => listener());
   }
   return ctx;
 }
@@ -578,6 +595,7 @@ function startMusic(c: AudioContext): void {
   player = { out, padLp, state };
   setInterval(tick, TICK_MS);
   tick();
+  musicListeners.forEach((listener) => listener());
 }
 
 /**
@@ -590,11 +608,18 @@ export function setMusicFocus(isFocused: boolean): void {
   if (player) glideTo(player.out.gain, musicTargetGain(getPrefsSnapshot(), focused), 0.35);
 }
 
-/** Thử tự phát trên trang đang mở, hoặc tiếp tục khi trình duyệt đã cấp quyền phát. */
-export function startBackgroundMusic(): void {
+/** Gọi trực tiếp trong sự kiện chạm/bấm để Safari cấp quyền phát. */
+export function startBackgroundMusic(fromGesture = false): void {
   if (typeof document === 'undefined' || document.hidden) return;
+  if (fromGesture) {
+    // Safari có thể để Web Audio ở kênh bị tắt bởi chế độ im lặng mặc định.
+    const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+    if (audioSession?.type === 'auto') audioSession.type = 'playback';
+  }
   const c = ensureCtx();
-  if (!c) return;
+  if (!c || c.state === 'closed') return;
   if (c.state === 'running') startMusic(c);
-  else void c.resume().then(() => startMusic(c), () => undefined);
+  else if (fromGesture || player || navigator.userActivation?.hasBeenActive) {
+    void c.resume().then(() => { if (!document.hidden) startMusic(c); }, () => undefined);
+  }
 }

@@ -23,7 +23,7 @@ Bản phát trong game lặp **Jingle Bells** cùng giọng ở 132 BPM, mở đ
 
 ## Mặc định & điều khiển
 
-- Nhạc nền tự phát ở mức 45/100 khi trình duyệt cho phép. Nếu autoplay cần tương tác, nhạc bắt đầu sau thao tác trên trang. Chuyển trang nội bộ tiếp tục dùng chung trình phát. Thanh âm lượng nhạc trong game có dải 5–100.
+- Nhạc nền tự phát ở mức 45/100 khi trình duyệt cho phép. Nếu trình duyệt cần tương tác, hãy chạm vào trang hoặc chọn **Bật nhạc nền**. Chuyển trang nội bộ tiếp tục dùng chung trình phát. Thanh âm lượng nhạc trong game có dải 5–100.
 - Hiệu ứng: **BẬT** mặc định, âm lượng 70/100.
 - Lưu trong `localStorage` khóa `dq_sound_v2` `{ sfx, musicVolume, sfxVolume }`. Dữ liệu cũ vẫn được đọc, mức nhạc 0 được đưa về mặc định.
 - `setMusicFocus(true)` giảm nhạc còn 55% khi đang giải đố. Khi trình duyệt tạm ngắt audio, quay lại trang sẽ thử tiếp tục từ vị trí đang phát.

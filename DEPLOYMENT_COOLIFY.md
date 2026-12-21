@@ -48,7 +48,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `EMAIL_TRANSPORT` | `none` (chưa có SMTP) hoặc `smtp` | `none`: không gửi mail — quên mật khẩu qua hỗ trợ (admin tạo link), xác minh chỉ bằng Google. Production cần Google HOẶC SMTP. `dev` bị chặn ngoài dev/test |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | theo nhà cung cấp mail (mục 4B) | 587 + `false` (STARTTLS) hoặc 465 + `true` (SSL) |
 | `SMTP_USER`, `SMTP_PASSWORD` | tài khoản gửi mail | **Secret** (mật khẩu) |
-| `EMAIL_FROM` | `"InterData Noel" <noreply@interdata.vn>` | Domain gửi phải có SPF/DKIM |
+| `EMAIL_FROM` | `InterData <christmasdeals@interdeals.vn>` | Domain gửi phải có SPF/DKIM |
 | `CAPTCHA_PROVIDER` | `turnstile` (bắt buộc ở production) | |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | từ Cloudflare (mục 4C) | Secret key là **Secret**. CSP tự mở tới challenges.cloudflare.com khi bật |
 | `PORTAL_REGISTER_URL` | link đăng ký Portal InterData | Chỉ hiện ở bước nhận quà cấp vào Portal |
@@ -83,7 +83,7 @@ Game dùng Authorization Code + PKCE (S256) + state + nonce, kiểm tra chữ k�
 
 > Không có SMTP vẫn chạy được: để `EMAIL_TRANSPORT=none`. Khi đó "Quên mật khẩu" hướng dẫn khách liên hệ hỗ trợ; nhân sự mở Admin → Người chơi → chi tiết → **Tạo link đặt lại mật khẩu** (dùng 1 lần, hạn 24 giờ) và gửi cho khách sau khi xác minh đúng chủ tài khoản. Khi có SMTP, làm các bước dưới đây là tự động trở lại.
 
-> **Đang dùng: Maileroo** — `SMTP_HOST=smtp.maileroo.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER=christmasdeals@interdeals.vn`, `EMAIL_FROM=DATO Christmas Quest <christmasdeals@interdeals.vn>`; `SMTP_PASSWORD` đặt trong Coolify dạng **Secret**. Kiểm tra trước khi mở: `pnpm email:test --to <email>`. Để giảm vào Spam: domain interdeals.vn cần đủ SPF + DKIM (Maileroo → Domains) và nên thêm DMARC (`_dmarc` TXT `v=DMARC1; p=none`); bản ghi CNAME trên Cloudflare để **DNS only**.
+> **Đang dùng: Maileroo** — `SMTP_HOST=smtp.maileroo.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER=christmasdeals@interdeals.vn`, `EMAIL_FROM=InterData <christmasdeals@interdeals.vn>`; `SMTP_PASSWORD` đặt trong Coolify dạng **Secret**. Kiểm tra trước khi mở: `pnpm email:test --to <email>`. Để giảm vào Spam: domain interdeals.vn cần đủ SPF + DKIM (Maileroo → Domains) và nên thêm DMARC (`_dmarc` TXT `v=DMARC1; p=none`); bản ghi CNAME trên Cloudflare để **DNS only**.
 
 1. Chọn dịch vụ gửi mail giao dịch (mail server nội bộ InterData, Google Workspace SMTP relay, Amazon SES, SendGrid, Mailgun…). Không dùng Gmail cá nhân.
 2. Tạo tài khoản/API key gửi mail; lấy host, cổng, user, mật khẩu.

@@ -48,8 +48,6 @@ export default async function RulesPage() {
   const levelCount = LEVELS.length;
   const intermediate = MILESTONES.filter((m) => !m.requiresAllLevels);
   const finalMs = MILESTONES.find((m) => m.requiresAllLevels);
-  const freeRewards = FINAL_REWARDS.filter((r) => r.isFree);
-  const vouchers = FINAL_REWARDS.filter((r) => !r.isFree);
 
   return (
     <PublicShell current="rules">
@@ -132,23 +130,12 @@ export default async function RulesPage() {
             {finalMs && (
               <p>Đạt <b>{finalMs.points} điểm</b> và hoàn thành đủ <b>{POINTS.totalChallenges} màn</b> trong cùng một lượt để mở kho quà cuối. Mỗi lượt đủ điều kiện được mở kho một lần và nhận một phần quà ngẫu nhiên.</p>
             )}
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-quest-line bg-quest-canvas p-4">
-                <h4 className="font-bold text-quest-ink">Dịch vụ miễn phí 3 tháng</h4>
-                <ul role="list">
-                  {freeRewards.map((r) => (
-                    <li key={r.code}>{r.name}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-xl border border-quest-line bg-quest-canvas p-4">
-                <h4 className="font-bold text-quest-ink">Voucher VPS và Cloud Server</h4>
-                <ul role="list">
-                  {vouchers.map((r) => (
-                    <li key={r.code}>{r.name}</li>
-                  ))}
-                </ul>
-              </div>
+            <div className="mt-3 rounded-xl border border-quest-line bg-quest-canvas p-4">
+              <ul role="list">
+                {FINAL_REWARDS.map((reward) => (
+                  <li key={reward.code}>{reward.name}</li>
+                ))}
+              </ul>
             </div>
             <ul>
               <li>Mỗi tài khoản nhận tối đa một phần quà dịch vụ miễn phí trong toàn chương trình.</li>

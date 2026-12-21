@@ -1,24 +1,39 @@
 'use client';
 
-import { useEffect } from 'react';
-import { startBackgroundMusic } from '@/lib/client/sound';
+import { Music } from 'lucide-react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { getMusicStatus, startBackgroundMusic, subscribeMusicStatus } from '@/lib/client/sound';
+
+const gestures = ['mousedown', 'pointerup', 'touchend', 'keydown', 'click'];
+const getServerMusicStatus = () => 'unavailable' as const;
 
 export function BackgroundMusic() {
+  const status = useSyncExternalStore(subscribeMusicStatus, getMusicStatus, getServerMusicStatus);
+
   useEffect(() => {
-    startBackgroundMusic();
-    window.addEventListener('pointerup', startBackgroundMusic, true);
-    window.addEventListener('keydown', startBackgroundMusic, true);
-    window.addEventListener('click', startBackgroundMusic, true);
-    window.addEventListener('pageshow', startBackgroundMusic);
-    document.addEventListener('visibilitychange', startBackgroundMusic);
+    const resume = () => startBackgroundMusic();
+    const activate = (event: Event) => { if (event.isTrusted) startBackgroundMusic(true); };
+    for (const event of gestures) window.addEventListener(event, activate, { capture: true, passive: true });
+    window.addEventListener('focus', resume);
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', resume);
+    resume();
     return () => {
-      window.removeEventListener('pointerup', startBackgroundMusic, true);
-      window.removeEventListener('keydown', startBackgroundMusic, true);
-      window.removeEventListener('click', startBackgroundMusic, true);
-      window.removeEventListener('pageshow', startBackgroundMusic);
-      document.removeEventListener('visibilitychange', startBackgroundMusic);
+      for (const event of gestures) window.removeEventListener(event, activate, true);
+      window.removeEventListener('focus', resume);
+      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', resume);
     };
   }, []);
 
-  return null;
+  if (status !== 'waiting') return null;
+  return (
+    <button
+      type="button"
+      className="btn btn-secondary fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-3 z-40 shadow-md lg:bottom-4"
+      onClick={() => startBackgroundMusic(true)}
+    >
+      <Music size={16} aria-hidden /> Bật nhạc nền
+    </button>
+  );
 }
