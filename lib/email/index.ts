@@ -113,7 +113,7 @@ const SERVICE_PLANS = {
 export function rewardVoucherMail(to: string, reward: { code: string; name: string; conditions: string; expiresAt: Date }, code: string): Mail {
   const intro = `Phần quà của bạn: ${reward.name}. Mã có hiệu lực ${formatExpiryVi(reward.expiresAt)} (giờ Việt Nam).`;
   const instructions = 'Nhập mã khi đặt hàng hoặc gia hạn gói đủ điều kiện trên Portal InterData.';
-  const conditions = voucherConditionItems(reward.conditions);
+  const conditions = voucherConditionItems(reward);
   const conditionsText = conditions.length ? `\n\n${conditions.map((condition) => `- ${condition}`).join('\n')}` : '';
   const [service] = reward.code.replace(/^(?:FREE|MILESTONE)_/, '').split('_', 1);
   const plans = service === 'VPS' || service === 'CLOUD' ? SERVICE_PLANS[service] : undefined;

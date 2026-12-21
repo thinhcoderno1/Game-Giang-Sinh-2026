@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { themeColor: '#f7faff', width: 'device-width', initialScale: 1 };
 
-const GOOGLE_TAG_SRC = 'https://www.googletagmanager.com/gtm.js?id=GTM-W5ST9ZZQ';
+const GOOGLE_TAG_SRC = 'https://www.googletagmanager.com/gtm.js?id=GTM-5D7R2CNS';
 const GOOGLE_TAG_INIT = `
   window.dataLayer = window.dataLayer || [];
   function gtag() { dataLayer.push(arguments); }

@@ -228,9 +228,13 @@ describe('Gửi voucher khi người chơi nhận quà', () => {
     await emailRewardVoucher(user, reward.id, NOW, async ({ html, text }) => {
       const service = rewardCode === 'VPS_88' ? 'VPS' : 'Cloud Server';
       const conditions = [
-        `Áp dụng toàn bộ ${service} phổ thông.`,
-        'Chu kỳ từ 1 năm.',
-        'Không cộng dồn.',
+        ...(rewardCode === 'CLOUD_60_1M' ? [
+          'Áp dụng mã voucher để được giảm 60%.',
+          'Vui lòng liên hệ Phòng Kinh doanh để nhận thêm 1 tháng sử dụng.',
+        ] : []),
+        `Áp dụng cho các dịch vụ ${service} phổ thông nguyên giá.`,
+        'Áp dụng chu kỳ từ 1 năm.',
+        'Không cộng dồn / áp dụng chung với các ưu đãi khác.',
         'Mỗi đơn hàng dùng tối đa một quyền lợi sự kiện.',
       ];
       expect(Array.from(html.matchAll(/<li[^>]*>([^<]+)<\/li>/g), ([, condition]) => condition)).toEqual(conditions);

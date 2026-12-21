@@ -102,7 +102,7 @@ export function RewardsClient({ items, portalRegisterUrl, verified }: { items: P
         <ul className="grid gap-3 md:grid-cols-2">
           {list.map((r) => {
             const t = TIER_STYLE[r.tier] ?? TIER_STYLE.COMMON!;
-            const conditions = voucherConditionItems(r.conditions);
+            const conditions = voucherConditionItems(r);
             return (
               <li key={r.id} className="rack flex flex-col p-4" style={{ borderLeft: `4px solid ${t.color}` }}>
                 <div className="flex items-start justify-between gap-2">

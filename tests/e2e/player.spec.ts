@@ -106,9 +106,9 @@ test('Hành trình: onboarding → bắt đầu lượt → giải màn 1 (1 min
   const voucher = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Voucher VPS giảm 20%' }) });
   const conditions = voucher.getByRole('list', { name: 'Điều kiện sử dụng' });
   await expect(conditions.getByRole('listitem')).toHaveText([
-    'Áp dụng toàn bộ VPS phổ thông.',
-    'Chu kỳ từ 1 năm.',
-    'Không cộng dồn.',
+    'Áp dụng cho các dịch vụ VPS phổ thông nguyên giá.',
+    'Áp dụng chu kỳ từ 1 năm.',
+    'Không cộng dồn / áp dụng chung với các ưu đãi khác.',
     'Mỗi đơn hàng dùng tối đa một quyền lợi sự kiện.',
     'Hạn dùng đến hết ngày 25/12/2026.',
   ]);
