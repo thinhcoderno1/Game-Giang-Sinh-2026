@@ -315,6 +315,30 @@
 .pl-countdown-label {
   color: #e3ebff;
 }
+.pl-offer-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.45rem 0.6em;
+  border: 1px solid rgb(255 207 88 / 0.5);
+  border-radius: 8px;
+  background: rgb(255 207 88 / 0.12);
+  color: #fff1b5;
+  font-size: min(0.8rem, 2.75cqi);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.pl-offer-notice svg {
+  flex-shrink: 0;
+  width: 1.2em;
+  height: 1.2em;
+  color: var(--christmas-cta);
+}
 .pl-ctas {
   display: flex;
   flex-wrap: wrap;

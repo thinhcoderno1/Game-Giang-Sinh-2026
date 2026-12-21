@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowUpRight, CalendarDays, Cloud, Gift, Server, Snowflake, TicketPercent } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Cloud, Gift, Hourglass, Server, Snowflake, TicketPercent } from 'lucide-react';
 import { HeroJourney } from '@/app/_components/HeroJourney';
 import { HeroSnow, HeroSnowbank } from '@/app/_components/HeroSnow';
 import { PublicFooter, PublicHeader } from '@/components/campaign/PublicShell';
@@ -104,6 +104,12 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
                 <p className="pl-status-ended">Chương trình đã kết thúc. Cảm ơn bạn đã đồng hành cùng InterData!</p>
               )}
               {status.reason && status.phase === 'ACTIVE' && <p className="pl-status-note">{status.reason}</p>}
+              {status.accepting && (
+                <p className="pl-offer-notice">
+                  <Hourglass size={16} aria-hidden />
+                  <span>SỐ LƯỢNG ƯU ĐÃI CÓ HẠN - CÓ THỂ KẾT THÚC SỚM HƠN DỰ KIẾN</span>
+                </p>
+              )}
             </div>
 
             <div className="pl-ctas">
