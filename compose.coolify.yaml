@@ -70,7 +70,7 @@ services:
       CAMPAIGN_SLUG: ${CAMPAIGN_SLUG:-noel-2026}
       CAMPAIGN_TIMEZONE: Asia/Ho_Chi_Minh
       TRUST_PROXY: "true"
-      ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-true}
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }

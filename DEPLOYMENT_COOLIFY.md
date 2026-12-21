@@ -57,7 +57,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 | `CAMPAIGN_SLUG` | `noel-2026` | |
 | `CAMPAIGN_TIMEZONE` | `Asia/Ho_Chi_Minh` | |
 | `TRUST_PROXY` | `true` | App chạy sau Traefik của Coolify → đọc IP thật từ `X-Forwarded-For` |
-| `ALLOW_INDEXING` | `false` → `true` sau ngày ra mắt chính thức | |
+| `ALLOW_INDEXING` | `true` trên production | Cho phép bot tìm kiếm và AI thu thập trang chủ, thể lệ và quyền riêng tư. Đặt `false` khi cần tắt. |
 | `POSTGRES_PASSWORD` (chỉ cách B) | chuỗi ngẫu nhiên | **Secret** |
 
 Nếu cấu hình sai (mock auth, dev tools, thiếu Turnstile, thiếu cả Google lẫn SMTP, Google chỉ có 1 trong 2 biến, secret mẫu, URL http, thiếu logo/DATO), container **tự thoát** và log ghi rõ lý do — đây là hành vi mong muốn.
